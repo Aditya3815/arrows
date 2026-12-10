@@ -11,7 +11,8 @@ namespace Arrows.Game
     /// </summary>
     public sealed class Centerline
     {
-        public const float CornerRadius = 0.42f;
+        /// <summary>Default corner radius (cells) when the caller gives none; the board view passes tube radius + a little, so corners are tight like the mockups.</summary>
+        public const float CornerRadius = 0.2f;
         const int ArcSegments = 6;
 
         float[] _x, _z, _s;
@@ -19,8 +20,12 @@ namespace Arrows.Game
         int _n;
         public float Length => _s[_n - 1];
 
-        public static Centerline Build(Cell[] trace)
+        public static Centerline Build(Cell[] trace) { return Build(trace, CornerRadius); }
+
+        public static Centerline Build(Cell[] trace, float cornerRadius)
         {
+            // 0.5 is the most two neighbouring corners can share a one-cell segment; the floor keeps the arc from collapsing.
+            float r = Mathf.Clamp(cornerRadius, 0.08f, 0.49f);
             var c = new Centerline();
             int n = trace.Length;
             int cap = n * (ArcSegments + 2) + 4;
@@ -32,7 +37,6 @@ namespace Arrows.Game
                 float dx0 = Math.Sign(trace[i].X - trace[i - 1].X), dz0 = -Math.Sign(trace[i].Y - trace[i - 1].Y);
                 float dx1 = Math.Sign(trace[i + 1].X - trace[i].X), dz1 = -Math.Sign(trace[i + 1].Y - trace[i].Y);
                 if (dx0 == dx1 && dz0 == dz1) { c.Add(px, pz); c._sIdx[i] = c._s[c._n - 1]; continue; }
-                float r = CornerRadius;
                 // Arc from A = P - d0*r to B = P + d1*r around centre A + d1*r: point(t) = centre - d1*r*cos t + d0*r*sin t.
                 float ccx = px - dx0 * r + dx1 * r, ccz = pz - dz0 * r + dz1 * r;
                 int mid = -1;

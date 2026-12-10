@@ -120,5 +120,28 @@ namespace Arrows.Core.Tests
             Assert.AreEqual(Palette.ShapeRamp[0], Palette.Colour(Palette.RampBase));
             Assert.AreEqual(Palette.ShapeRamp[3], Palette.Colour(Palette.RampBase + 3));
         }
+
+        [Test]
+        public void The_heart_ramp_has_three_steps_that_are_1_3_to_1_apart_and_3_to_1_on_the_board()
+        {
+            Assert.AreEqual(3, Palette.HeartRamp.Length);
+            for (int i = 0; i < Palette.HeartRamp.Length; i++)
+            {
+                double onBoard = Wcag.Ratio(Palette.HeartRamp[i], Palette.Board);
+                Assert.GreaterOrEqual(onBoard, 3.0, Palette.HeartRamp[i] + " on board is only " + onBoard.ToString("F2") + ":1");
+                if (i > 0)
+                {
+                    double step = Wcag.Ratio(Palette.HeartRamp[i - 1], Palette.HeartRamp[i]);
+                    Assert.GreaterOrEqual(step, 1.3, "heart steps " + (i - 1) + "->" + i + " are only " + step.ToString("F2") + ":1");
+                }
+            }
+        }
+
+        [Test]
+        public void Colour_indices_10_to_12_resolve_to_the_heart_ramp()
+        {
+            Assert.AreEqual(Palette.HeartRamp[0], Palette.Colour(Palette.HeartBase));
+            Assert.AreEqual(Palette.HeartRamp[2], Palette.Colour(Palette.HeartBase + 2));
+        }
     }
 }

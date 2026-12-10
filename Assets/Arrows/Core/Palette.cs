@@ -12,7 +12,7 @@ namespace Arrows.Core
     /// Matte-hardware palette as hex strings (Core has no UnityEngine, so no Color). Views convert to their own colour type.
     /// Contrast against the board is enforced by PaletteTests (>= 3:1 for every cable colour).
     /// Shape levels (Dog, Heart) use <see cref="ShapeRamp"/>, one ochre hue in four tones (adjacent steps >= 1.3:1, each >= 3:1 against the board).
-    /// A colour index is 0..5 into <see cref="Cables"/>, then 6..9 into <see cref="ShapeRamp"/>; <see cref="Colour"/> resolves either.
+    /// A colour index is 0..5 into <see cref="Cables"/>, then 6..9 into <see cref="ShapeRamp"/>, then 10..12 into <see cref="HeartRamp"/>; <see cref="Colour"/> resolves any.
     /// </summary>
     public static class Palette
     {
@@ -31,7 +31,18 @@ namespace Arrows.Core
         /// <summary>First colour index that refers to the ramp.</summary>
         public const int RampBase = 6;
 
-        public static string Colour(int index) => index < RampBase ? Cables[index % Cables.Length].Hex : ShapeRamp[(index - RampBase) % ShapeRamp.Length];
+        /// <summary>Tonal terracotta ramp for the Heart level (the mockup's salmon / terracotta / brick), light to dark. Adjacent 1.50 / 1.43 : 1, darkest 3.53 : 1 on the board.</summary>
+        public static readonly string[] HeartRamp = { "#ecaa94", "#d6806a", "#bf604a" };
+
+        /// <summary>First colour index that refers to <see cref="HeartRamp"/> (indices 10..12).</summary>
+        public const int HeartBase = RampBase + 4;
+
+        public static string Colour(int index)
+        {
+            if (index < RampBase) return Cables[index % Cables.Length].Hex;
+            if (index < HeartBase) return ShapeRamp[(index - RampBase) % ShapeRamp.Length];
+            return HeartRamp[(index - HeartBase) % HeartRamp.Length];
+        }
 
         public static readonly NamedColor[] Cables =
         {

@@ -27,11 +27,14 @@ namespace Arrows.Core.Tests
         }
 
         [Test]
-        public void Shape_pack_has_Heart_and_Dog_and_Dog_has_35_arrows()
+        public void Shape_pack_has_Heart_and_Dog_with_the_mockup_cable_counts()
         {
             var levels = LevelLoader.LoadPack(TestData.LevelsShape);
             CollectionAssert.AreEqual(new[] { "Heart", "Dog" }, levels.Select(l => l.Name).ToArray());
-            Assert.AreEqual(35, levels.Single(l => l.Name == "Dog").Arrows.Length);
+            Assert.AreEqual(21, levels.Single(l => l.Name == "Heart").Arrows.Length);
+            Assert.AreEqual(32, levels.Single(l => l.Name == "Dog").Arrows.Length);
+            Assert.AreEqual((13, 11), (levels[0].W, levels[0].H));
+            Assert.AreEqual((20, 15), (levels[1].W, levels[1].H));
         }
 
         [Test]

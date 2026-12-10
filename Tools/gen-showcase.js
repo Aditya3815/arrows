@@ -1,3 +1,4 @@
+// SUPERSEDED by Tools/gen-hero-levels.js (the random Showcase it made read as noodles, not like the Level 24 mockup). Kept for reference only.
 // Generates the Showcase level (7x7, 11 cables, long cables, solvable, deep dependency chain) with the JS oracle.
 // Usage (project root):  node Tools/gen-showcase.js
 // Output: Assets/Arrows/Data/levels-showcase.json and the byte-identical copy Assets/Arrows/Game/Resources/Levels/levels-showcase.json.

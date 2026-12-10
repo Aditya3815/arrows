@@ -11,6 +11,7 @@ Shader "Arrows/Cable"
         _Ambient ("Ambient", Float) = 0.40
         _SpecStrength ("Highlight strength", Float) = 0.14
         _SpecPower ("Highlight tightness", Float) = 40
+        _Metal ("Metal plate mode (0 = rubber, 1 = flat silver with dark outline)", Float) = 0
         _ClipRect ("Play area (world xz: minX minZ maxX maxZ)", Vector) = (-1000, -1000, 1000, 1000)
         _SlotRect ("Exit slot (world xz)", Vector) = (0, 0, 0, 0)
     }
@@ -36,6 +37,7 @@ Shader "Arrows/Cable"
                 half _Ambient;
                 half _SpecStrength;
                 half _SpecPower;
+                half _Metal;
                 float4 _ClipRect;
                 float4 _SlotRect;
             CBUFFER_END
@@ -68,6 +70,17 @@ Shader "Arrows/Cable"
                 half3 col = _BaseColor.rgb * (_Ambient + (1.0 - _Ambient) * diffuse * lightColor);
                 half3 h = normalize(l + v);
                 half spec = pow(saturate(dot(n, h)), _SpecPower) * _SpecStrength;
+                if (_Metal > 0.5)
+                {
+                    // Seen from above the squashed collar and arrowhead are mostly flat: a bright plate, lighter toward the light, with a thin dark
+                    // outline where the surface turns away (n.y small). Matches the silver heads of the mockups.
+                    half top = saturate(n.y);
+                    half edge = smoothstep(0.12, 0.45, top);
+                    half lit = saturate(dot(n, l) * 0.5 + 0.5);
+                    half3 plate = lerp(half3(0.55, 0.58, 0.63), half3(0.90, 0.92, 0.95), lit * lit);
+                    half3 metal = lerp(half3(0.27, 0.30, 0.35), plate, edge);
+                    return half4(metal * _Brightness + spec * lightColor, 1);
+                }
                 col = col * _Brightness + spec * lightColor;
                 return half4(col, 1);
             }

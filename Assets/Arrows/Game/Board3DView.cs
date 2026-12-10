@@ -22,7 +22,9 @@ namespace Arrows.Game
         const float TipRatio = 0.2f;                             // radius of the flat front of the arrowhead, relative to the cable radius
         const float CollarCells = 0.12f;                         // collar length (cells), never more than one cable radius
         const int TipVerts = 7 * Radial + 1;
-        const float ShadowOfR = 0.35f;                          // hard shadow offset toward the lower right, in cable radii
+        const float ShadowOfR = 0.65f;                          // hard shadow offset toward the lower right, in cable radii (mockups: ~0.3 cable widths)
+        const float CornerSlack = 0.05f;                         // centre-line corner radius = tube radius + this, so the inner edge of a bend is almost sharp like the mockups
+        const float HeadFlatten = 0.42f;                         // collar and arrowhead are squashed vertically so, seen from above, they read as flat metal plates
         static readonly float[] DomePsi = { 90f * Mathf.Deg2Rad, 62f * Mathf.Deg2Rad, 32f * Mathf.Deg2Rad };
         const MeshUpdateFlags NoChecks = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers;
 
@@ -139,7 +141,7 @@ namespace Arrows.Game
         Cable NewCable(Arrow arrow, string hex, Vector4 slot)
         {
             var c = new Cable { Arrow = arrow, Len = arrow.Cells.Length, Trace = Arrows.Core.Motion.TraceFor(_level, arrow) };
-            c.Path = Centerline.Build(c.Trace);
+            c.Path = Centerline.Build(c.Trace, _r + CornerSlack);
             c.RBody = Mathf.Max(2, Mathf.CeilToInt((c.Len - 1) / RingStep) + 1);
             c.NRings = DomeRings + c.RBody;
             int vt = c.NRings * Radial + TipVerts;
@@ -150,9 +152,9 @@ namespace Arrows.Game
             ColorUtility.TryParseHtmlString(hex, out var colour);
             ColorUtility.TryParseHtmlString(Palette.Metal, out var metal);
             c.Body = CableMaterial(colour, 0.22f, 44f, 0.40f, slot);
-            ColorUtility.TryParseHtmlString("#7d838b", out var collar);
-            c.Tip = CableMaterial(collar, 0.18f, 18f, 0.30f, slot);          // collar: darker metal
-            c.Cone = CableMaterial(metal, 0.30f, 30f, 0.34f, slot);          // arrowhead: lighter metal, a thin specular edge
+            c.Tip = CableMaterial(metal, 0.22f, 22f, 0.30f, slot);           // collar and arrowhead: flat silver plates with a dark outline (shader _Metal mode)
+            c.Cone = CableMaterial(metal, 0.26f, 26f, 0.34f, slot);
+            c.Tip.SetFloat("_Metal", 1f); c.Cone.SetFloat("_Metal", 1f);
             c.Shadow = new Material(_shadowShader);
             c.Shadow.SetVector("_ClipRect", _decor.PlayRect); c.Shadow.SetVector("_SlotRect", slot);
             _owned.Add(c.Shadow);
@@ -205,7 +207,7 @@ namespace Arrows.Game
             float s0 = c.Path.SOfIndex(0f), s1 = c.Path.SOfIndex(c.Len - 1);        // only where the cable itself lies, not the exit ray
             int n = Mathf.Max(2, Mathf.CeilToInt((s1 - s0) / stepLen) + 1);
             int prevL = -1, prevR = -1;
-            for (int i = 0; i <= n + 1; i++)
+            for (int i = 0; i <= n; i++)
             {
                 float x, z, tx, tz;
                 if (i <= n) { float sp = s0 + (s1 - s0) * i / n; c.Path.Sample(sp, out x, out z); c.Path.Tangent(sp, out tx, out tz); }
@@ -273,13 +275,13 @@ namespace Arrows.Game
             float coneSlopeR = (_collarRatio - TipRatio) * R;                          // radius lost along the cone
             float nrC = _coneLen, naC = coneSlopeR; float nl = Mathf.Sqrt(nrC * nrC + naC * naC); nrC /= nl; naC /= nl;
             Ring(c, t0 + 0 * Radial, hx, y, hz, htx, htz, R, 0f, -1f);
-            Ring(c, t0 + 1 * Radial, hx, y, hz, htx, htz, R * _collarRatio, 0f, -1f);
-            Ring(c, t0 + 2 * Radial, hx, y, hz, htx, htz, R * _collarRatio, 1f, 0f);
-            Ring(c, t0 + 3 * Radial, hx + htx * _collarLen, y, hz + htz * _collarLen, htx, htz, R * _collarRatio, 1f, 0f);
-            Ring(c, t0 + 4 * Radial, hx + htx * _collarLen, y, hz + htz * _collarLen, htx, htz, R * _collarRatio, nrC, naC);
+            Ring(c, t0 + 1 * Radial, hx, y, hz, htx, htz, R * _collarRatio, 0f, -1f, HeadFlatten);
+            Ring(c, t0 + 2 * Radial, hx, y, hz, htx, htz, R * _collarRatio, 1f, 0f, HeadFlatten);
+            Ring(c, t0 + 3 * Radial, hx + htx * _collarLen, y, hz + htz * _collarLen, htx, htz, R * _collarRatio, 1f, 0f, HeadFlatten);
+            Ring(c, t0 + 4 * Radial, hx + htx * _collarLen, y, hz + htz * _collarLen, htx, htz, R * _collarRatio, nrC, naC, HeadFlatten);
             float fx = hx + htx * (_collarLen + _coneLen), fz = hz + htz * (_collarLen + _coneLen);
-            Ring(c, t0 + 5 * Radial, fx, y, fz, htx, htz, R * TipRatio, nrC, naC);
-            Ring(c, t0 + 6 * Radial, fx, y, fz, htx, htz, R * TipRatio, 0f, 1f);
+            Ring(c, t0 + 5 * Radial, fx, y, fz, htx, htz, R * TipRatio, nrC, naC, HeadFlatten);
+            Ring(c, t0 + 6 * Radial, fx, y, fz, htx, htz, R * TipRatio, 0f, 1f, HeadFlatten);
             c.V[t0 + 7 * Radial] = new Vector3(fx, y, fz); c.N[t0 + 7 * Radial] = new Vector3(htx, 0f, htz);
 
             // hard shadow ribbon on the board, pushed to the lower right (+x, world -z); grows a little while the cable is lifted
@@ -293,14 +295,14 @@ namespace Arrows.Game
         }
 
         // One ring of Radial vertices around centre (x, y, z), tangent (tx, tz): normal = radial * nr + tangent * na.
-        static void Ring(Cable c, int baseIdx, float x, float y, float z, float tx, float tz, float radius, float nr, float na)
+        static void Ring(Cable c, int baseIdx, float x, float y, float z, float tx, float tz, float radius, float nr, float na, float vs = 1f)
         {
             for (int j = 0; j < Radial; j++)
             {
                 float cs = Cos[j], sn = Sin[j];
                 float dx = cs * tz, dy = sn, dz = -cs * tx;              // side = up x t = (tz, 0, -tx)
-                c.V[baseIdx + j] = new Vector3(x + radius * dx, y + radius * dy, z + radius * dz);
-                float nx = dx * nr + tx * na, ny = dy * nr, nz = dz * nr + tz * na;
+                c.V[baseIdx + j] = new Vector3(x + radius * dx, y + radius * dy * vs, z + radius * dz);
+                float nx = dx * nr + tx * na, ny = dy * nr / vs, nz = dz * nr + tz * na;     // squashing y by vs tilts the normals toward up by 1/vs
                 float inv = 1f / Mathf.Max(1e-6f, Mathf.Sqrt(nx * nx + ny * ny + nz * nz));
                 c.N[baseIdx + j] = new Vector3(nx * inv, ny * inv, nz * inv);
             }
