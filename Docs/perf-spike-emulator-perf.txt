@@ -1,0 +1,78 @@
+PerfSpike | Google sdk_gphone64_x86_64 | Android OS 15 / API-35 (AE3A.240806.043/12960925) | Android Emulator OpenGL ES Translator (Google SwiftShader) (OpenGLES3) | 1080x2400 @60Hz | target 60 fps | 40 cables x 25 rings x 8 radial | URP MSAA 4x | dev build True
+[t=10s]
+  WIN n=76  p50=116.7 p95=150.0 max=1429.6 ms
+    cpu p95=151.5 gpu p95=121.1
+    alloc/frame max=0 B avg=0.0 B over 58 frames
+  ALL n=76  p50=116.7 p95=150.0 max=1429.6 ms
+    cpu p95=151.5 gpu p95=121.1
+    alloc/frame max=0 B avg=0.0 B over 58 frames
+[t=20s]
+  WIN n=92  p50=100.0 p95=133.3 max=150.0 ms
+    cpu p95=123.5 gpu p95=120.4
+    alloc/frame max=0 B avg=0.0 B over 72 frames
+  ALL n=168  p50=116.7 p95=133.3 max=1429.6 ms
+    cpu p95=134.3 gpu p95=120.7
+    alloc/frame max=0 B avg=0.0 B over 130 frames
+[t=30s]
+  WIN n=74  p50=133.3 p95=216.7 max=266.7 ms
+    cpu p95=207.2 gpu p95=196.7
+    alloc/frame max=0 B avg=0.0 B over 54 frames
+  ALL n=242  p50=116.7 p95=150.0 max=1429.6 ms
+    cpu p95=146.4 gpu p95=144.6
+    alloc/frame max=0 B avg=0.0 B over 184 frames
+[t=40s]
+  WIN n=77  p50=133.3 p95=150.0 max=166.7 ms
+    cpu p95=148.5 gpu p95=144.8
+    alloc/frame max=0 B avg=0.0 B over 57 frames
+  ALL n=319  p50=116.7 p95=150.0 max=1429.6 ms
+    cpu p95=147.2 gpu p95=144.6
+    alloc/frame max=0 B avg=0.0 B over 241 frames
+[t=50s]
+  WIN n=75  p50=133.3 p95=150.0 max=200.0 ms
+    cpu p95=151.0 gpu p95=147.3
+    alloc/frame max=0 B avg=0.0 B over 55 frames
+  ALL n=394  p50=116.7 p95=150.0 max=1429.6 ms
+    cpu p95=147.5 gpu p95=144.6
+    alloc/frame max=0 B avg=0.0 B over 296 frames
+[t=60s]
+  WIN n=89  p50=116.7 p95=133.3 max=133.3 ms
+    cpu p95=128.2 gpu p95=126.1
+    alloc/frame max=0 B avg=0.0 B over 69 frames
+  ALL n=483  p50=116.7 p95=150.0 max=1429.6 ms
+    cpu p95=145.9 gpu p95=143.2
+    alloc/frame max=0 B avg=0.0 B over 365 frames
+[t=70s]
+  WIN n=87  p50=116.7 p95=133.3 max=183.3 ms
+    cpu p95=128.9 gpu p95=132.0
+    alloc/frame max=0 B avg=0.0 B over 67 frames
+  ALL n=570  p50=116.7 p95=150.0 max=1429.6 ms
+    cpu p95=144.1 gpu p95=141.9
+    alloc/frame max=0 B avg=0.0 B over 432 frames
+[t=80s]
+  WIN n=87  p50=116.7 p95=133.3 max=133.3 ms
+    cpu p95=125.3 gpu p95=137.1
+    alloc/frame max=0 B avg=0.0 B over 67 frames
+  ALL n=657  p50=116.7 p95=150.0 max=1429.6 ms
+    cpu p95=143.4 gpu p95=139.8
+    alloc/frame max=0 B avg=0.0 B over 499 frames
+[t=90s]
+  WIN n=66  p50=150.0 p95=216.7 max=316.7 ms
+    cpu p95=187.4 gpu p95=210.1
+    alloc/frame max=0 B avg=0.0 B over 46 frames
+  ALL n=723  p50=116.7 p95=166.7 max=1429.6 ms
+    cpu p95=156.2 gpu p95=150.5
+    alloc/frame max=0 B avg=0.0 B over 545 frames
+[t=100s]
+  WIN n=63  p50=150.0 p95=216.7 max=216.7 ms
+    cpu p95=219.9 gpu p95=199.7
+    alloc/frame max=0 B avg=0.0 B over 43 frames
+  ALL n=786  p50=116.7 p95=166.7 max=1429.6 ms
+    cpu p95=172.4 gpu p95=163.7
+    alloc/frame max=0 B avg=0.0 B over 588 frames
+[t=110s]
+  WIN n=79  p50=116.7 p95=166.7 max=233.3 ms
+    cpu p95=157.7 gpu p95=157.6
+    alloc/frame max=0 B avg=0.0 B over 59 frames
+  ALL n=865  p50=116.7 p95=166.7 max=1429.6 ms
+    cpu p95=169.6 gpu p95=160.8
+    alloc/frame max=0 B avg=0.0 B over 647 frames

@@ -118,7 +118,7 @@ namespace Arrows.Spikes
                       SystemInfo.graphicsDeviceName + " (" + SystemInfo.graphicsDeviceType + ") | " +
                       Screen.width + "x" + Screen.height + " @" + Screen.currentResolution.refreshRateRatio.value.ToString("F0") +
                       "Hz | target " + TargetFps + " fps | " + CableCount + " cables x " + Rings + " rings x " + Radial +
-                      " radial | MSAA " + QualitySettings.antiAliasing + "/RP | dev build " + Debug.isDebugBuild;
+                      " radial | URP MSAA " + _urpMsaa + "x | dev build " + Debug.isDebugBuild;
             File.WriteAllText(_logPath, _header + "\n");
             Debug.Log(_header);
 
@@ -127,6 +127,8 @@ namespace Arrows.Spikes
 
         // Copy of the active URP asset with MSAA 4x, so the project's asset on disk is never touched.
         // The Mobile asset already has main-light shadows on and soft shadows off.
+        static int _urpMsaa = -1;
+
         static void ConfigureRenderPipeline()
         {
             var current = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -134,6 +136,7 @@ namespace Arrows.Spikes
             var copy = Instantiate(current);
             copy.msaaSampleCount = 4;
             QualitySettings.renderPipeline = copy;
+            _urpMsaa = ((UniversalRenderPipelineAsset)QualitySettings.renderPipeline).msaaSampleCount;
         }
 
         static void DisableSceneDefaults()
@@ -174,13 +177,14 @@ namespace Arrows.Spikes
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) Debug.LogError("PerfSpike: URP/Lit not found in build (see PerfSpikeBuild editor script)");
 
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            ground.name = "Ground";
-            Destroy(ground.GetComponent<Collider>());
+            // Built from code: GameObject.CreatePrimitive adds a collider, and player builds strip the physics module.
+            var groundMesh = new Mesh { name = "Ground" };
+            groundMesh.SetVertices(new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, boardZ), new Vector3(boardX, 0f, boardZ), new Vector3(boardX, 0f, 0f) });
+            groundMesh.SetNormals(new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up });
+            groundMesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+            var ground = new GameObject("Ground", typeof(MeshFilter), typeof(MeshRenderer));
             ground.transform.SetParent(transform, false);
-            ground.transform.position = new Vector3(boardX * 0.5f, 0f, boardZ * 0.5f);
-            ground.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            ground.transform.localScale = new Vector3(boardX, boardZ, 1f);
+            ground.GetComponent<MeshFilter>().sharedMesh = groundMesh;
             var groundMat = new Material(shader) { color = new Color(0.16f, 0.17f, 0.19f) };
             groundMat.SetFloat("_Smoothness", 0.1f);
             ground.GetComponent<MeshRenderer>().sharedMaterial = groundMat;
@@ -272,13 +276,13 @@ namespace Arrows.Spikes
             var bg = bgGo.GetComponent<RectTransform>();
             bg.anchorMin = bg.anchorMax = bg.pivot = new Vector2(0f, 1f);
             bg.anchoredPosition = new Vector2(10f, -60f);
-            bg.sizeDelta = new Vector2(1060f, 560f);
+            bg.sizeDelta = new Vector2(1060f, 360f);
 
             var tgo = new GameObject("Text", typeof(RectTransform), typeof(Text));
             tgo.transform.SetParent(bgGo.transform, false);
             _text = tgo.GetComponent<Text>();
             _text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _text.fontSize = 34;
+            _text.fontSize = 24;
             _text.color = Color.white;
             _text.alignment = TextAnchor.UpperLeft;
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -402,12 +406,12 @@ namespace Arrows.Spikes
         void Describe(StringBuilder sb, string tag, Series f, Series cpu, Series gpu, AllocStat alloc)
         {
             sb.Append(tag).Append(" n=").Append(f.N)
-              .Append(" p50=").Append(f.Percentile(0.50f, _scratch).ToString("F1"))
+              .Append("  p50=").Append(f.Percentile(0.50f, _scratch).ToString("F1"))
               .Append(" p95=").Append(f.Percentile(0.95f, _scratch).ToString("F1"))
               .Append(" max=").Append(f.Max().ToString("F1")).Append(" ms");
-            sb.Append(" | cpu p95=").Append(cpu.Percentile(0.95f, _scratch).ToString("F1"))
+            sb.Append("\n    cpu p95=").Append(cpu.Percentile(0.95f, _scratch).ToString("F1"))
               .Append(" gpu p95=").Append(gpu.Percentile(0.95f, _scratch).ToString("F1"));
-            sb.Append(" | alloc/frame max=").Append(alloc.Max).Append(" B avg=").Append(alloc.Avg.ToString("F1"))
+            sb.Append("\n    alloc/frame max=").Append(alloc.Max).Append(" B avg=").Append(alloc.Avg.ToString("F1"))
               .Append(" B over ").Append(alloc.Frames).Append(" frames");
         }
 
