@@ -48,17 +48,40 @@ namespace Arrows.Core.Tests
         }
 
         [Test]
-        public void Head_size_follows_the_mockups_not_the_cable_width()
+        public void Head_and_cable_sizes_follow_the_mockups_not_one_formula()
         {
-            // measured on the three mockups (px at 780 px width): Showcase 34 x 28, Dog 21.5 x 17, Heart 31 x 27
+            // Measured with the same detection on the mockups (px at 780 px width): cable 22 / 26 / 17.6, visible silver head 33 x 28 / 31 x 27 / 22 x 17
+            // (Showcase / Heart / Dog). The nominal head length is ~1 px longer than the visible silver (dark rim).
             var shapes = LevelLoader.LoadPack(TestData.LevelsShape);
             var heart = shapes.Single(l => l.Name == "Heart"); var dog = shapes.Single(l => l.Name == "Dog");
             var showcase = LevelLoader.LoadPack(TestData.LevelsShowcase)[0];
-            Assert.AreEqual(34f, CableGeometry.HeadLengthPx(showcase), 5f);
-            Assert.AreEqual(21.5f, CableGeometry.HeadLengthPx(dog), 5f);
-            Assert.AreEqual(31f, CableGeometry.HeadLengthPx(heart), 5f);
-            foreach (var l in new[] { showcase, dog, heart })
-                Assert.GreaterOrEqual(2f * CableGeometry.HeadHalfWidth(l) * CableGeometry.CellPx(l), 1.2f * CableGeometry.DiameterPx(l) - 0.01f, l.Name + ": the head must be visibly wider than the cable");
+            Assert.AreEqual(34f, CableGeometry.HeadLengthPx(showcase), 1f);
+            Assert.AreEqual(22.7f, CableGeometry.HeadLengthPx(dog), 1f);
+            Assert.AreEqual(32f, CableGeometry.HeadLengthPx(heart), 1f);
+            Assert.AreEqual(22f, CableGeometry.DiameterPx(showcase), 0.5f);
+            Assert.AreEqual(17.6f, CableGeometry.DiameterPx(dog), 0.5f);
+            Assert.AreEqual(26f, CableGeometry.DiameterPx(heart), 0.5f);
+            var all = new System.Collections.Generic.List<Level>(LevelLoader.LoadPack(TestData.Levels)) { showcase, dog, heart };
+            foreach (var l in all)
+            {
+                float cell = CableGeometry.CellPx(l);
+                Assert.GreaterOrEqual(2f * CableGeometry.HeadHalfWidth(l) * cell, 1.05f * CableGeometry.DiameterPx(l) - 0.01f, l.Name + ": the head must be wider than the cable");
+                Assert.LessOrEqual(CableGeometry.DiameterPx(l), 0.55f * cell + 0.01f, l.Name + ": cables must leave room between parallel runs");
+                Assert.LessOrEqual(2f * CableGeometry.HeadHalfWidth(l) * cell, 0.9f * cell, l.Name + ": a head must not touch the next lane");
+            }
+        }
+
+        [Test]
+        public void Head_length_never_shrinks_when_the_cell_gets_bigger()
+        {
+            float prev = 0f;
+            for (int m = 20; m >= 5; m--)            // 20 cells across (Dog) down to 5: the cell grows
+            {
+                var l = new Level("x", m, m, 3, new Arrow[0], new Mirror[0]);
+                float len = CableGeometry.HeadLengthPx(l);
+                Assert.GreaterOrEqual(len, prev - 1e-3f, m + " cells across");
+                prev = len;
+            }
         }
 
         [Test]
