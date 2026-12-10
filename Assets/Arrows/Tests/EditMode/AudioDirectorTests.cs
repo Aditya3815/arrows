@@ -196,16 +196,30 @@ namespace Arrows.Core.Tests
         }
 
         [Test]
-        public void The_friction_loop_takes_a_slot_like_any_voice()
+        public void Filling_the_pool_with_short_sounds_steals_the_oldest_one_shot_and_the_friction_loop_survives()
         {
             var d = Make();
+            var loop = d.UpdateFriction(0, 8f);                          // the loop is the oldest voice
+            var shots = new List<Voice>();
+            for (int i = 0; i < 8; i++) shots.Add(d.Play(SoundEvent.UiTap, 1 + i * 5));   // 8 short sounds, all still sounding at t=45
+
+            Assert.IsTrue(loop.IsActive, "the loop is never stolen while a one-shot can be");
+            Assert.AreEqual(8, d.ActiveCount(45));
+            Assert.IsFalse(shots[0].IsActive, "the oldest one-shot went instead");
+            Assert.AreEqual(VoiceEnd.Dropped, shots[0].EndReason);
+            for (int i = 1; i < 8; i++) Assert.IsTrue(shots[i].IsActive, "shot " + i);
+            Assert.AreSame(loop, d.UpdateFriction(46, 9f), "and it keeps being the same loop voice");
+        }
+
+        [Test]
+        public void The_friction_loop_is_only_stolen_when_nothing_but_loops_are_left()
+        {
+            var d = new AudioDirector(new FakeRandom { Value = 0.5 }, new AudioTuning { MaxVoices = 1 });
             var loop = d.UpdateFriction(0, 8f);
-            for (int i = 0; i < 7; i++) d.Play(SoundEvent.Win, 1 + i);
-            Assert.AreEqual(8, d.ActiveCount(10));
-            d.Play(SoundEvent.Win, 11);                                  // full: the oldest (the loop) goes
-            Assert.AreEqual(8, d.ActiveCount(12));
+            var shot = d.Play(SoundEvent.UiTap, 1);
             Assert.IsFalse(loop.IsActive);
             Assert.AreEqual(VoiceEnd.Dropped, loop.EndReason);
+            Assert.IsTrue(shot.IsActive);
         }
 
         // ---------- mapping from engine events ----------

@@ -80,7 +80,7 @@ namespace Arrows.Core
 
     /// <summary>
     /// Decides what sounds when; owns no clips. Round-robin variation per event, +/-3 % seeded pitch, a pool of at most
-    /// <see cref="AudioTuning.MaxVoices"/> voices (oldest dropped when full) and one speed-driven friction loop for sliding.
+    /// <see cref="AudioTuning.MaxVoices"/> voices (oldest one-shot dropped when full; a loop only if nothing else is left) and one speed-driven friction loop for sliding.
     /// Times are the caller's clock in ms and must not go backwards.
     /// </summary>
     public sealed class AudioDirector
@@ -111,7 +111,7 @@ namespace Arrows.Core
         public Voice Play(SoundEvent e, double nowMs, float volume = 1f)
         {
             Purge(nowMs);
-            while (_active.Count >= _tuning.MaxVoices) End(_active[0], VoiceEnd.Dropped);
+            MakeRoom();
 
             int i = (int)e;
             int variation = _next[i];
@@ -137,7 +137,7 @@ namespace Arrows.Core
             }
             if (_friction == null || !_friction.IsActive)
             {
-                while (_active.Count >= _tuning.MaxVoices) End(_active[0], VoiceEnd.Dropped);
+                MakeRoom();
                 _friction = new Voice(_nextId++, SoundEvent.Slide, 0, 1f, 0f, nowMs, 0, true);
                 _active.Add(_friction);
             }
@@ -165,6 +165,17 @@ namespace Arrows.Core
                 }
             }
             return started;
+        }
+
+        // Steal the oldest one-shot; a loop only goes when nothing but loops are left.
+        void MakeRoom()
+        {
+            while (_active.Count >= _tuning.MaxVoices)
+            {
+                Voice victim = _active[0];
+                foreach (var v in _active) if (!v.IsLoop) { victim = v; break; }
+                End(victim, VoiceEnd.Dropped);
+            }
         }
 
         void Purge(double nowMs)
