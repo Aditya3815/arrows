@@ -74,7 +74,7 @@ namespace Arrows.Core.Tests
             var counts = new int[6];
             foreach (var v in c) counts[v]++;
             int min = 99, max = 0;
-            foreach (var n in counts) { min = System.Math.Min(min, n); max = System.Math.Max(max, n); }
+            foreach (var count in counts) { min = System.Math.Min(min, count); max = System.Math.Max(max, count); }
             Assert.Greater(min, 0, "every colour is used");
             Assert.LessOrEqual(max, 2 * n / 6 + 1);
         }
