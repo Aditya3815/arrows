@@ -22,8 +22,8 @@ namespace Arrows.Core
     public static partial class Engine
     {
         // y grows downwards: U is y-1, D is y+1.
-        static int Dx(Dir d) => d == Dir.L ? -1 : d == Dir.R ? 1 : 0;
-        static int Dy(Dir d) => d == Dir.U ? -1 : d == Dir.D ? 1 : 0;
+        internal static int Dx(Dir d) => d == Dir.L ? -1 : d == Dir.R ? 1 : 0;
+        internal static int Dy(Dir d) => d == Dir.U ? -1 : d == Dir.D ? 1 : 0;
 
         /// <summary>'/' : R to U, U to R, L to D, D to L.   '\' : R to D, D to R, L to U, U to L.</summary>
         public static Dir Reflect(Dir d, char t)
