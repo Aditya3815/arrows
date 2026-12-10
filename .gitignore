@@ -38,3 +38,7 @@ crashlytics-build.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Generated captures (kept out of git: bulky, reproducible with Tools/capture.ps1)
+Docs/img/capture/bump_*/
+Docs/img/capture/*_1080x2340_*
