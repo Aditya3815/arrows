@@ -149,6 +149,16 @@ namespace Arrows.Core
             return _hintId;
         }
 
+        /// <summary>The same highlight as a hint but free: nothing is used up (teaching levels show it when the player is idle). -1 when not playing or no cable is free.</summary>
+        public int ShowFreeHint(double nowMs)
+        {
+            if (Phase != SessionPhase.Playing) return -1;
+            int? id = Engine.HintArrow(State);
+            if (id == null) return -1;
+            _hintId = id.Value; _hintStartMs = nowMs; _hintEndMs = nowMs + _tuning.HintMs;
+            return _hintId;
+        }
+
         /// <summary>How many removals can still be taken back.</summary>
         public int UndoDepth => _undo.Count;
 

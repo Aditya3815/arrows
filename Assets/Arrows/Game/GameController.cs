@@ -19,6 +19,7 @@ namespace Arrows.Game
         BoardStage _stage; IBoardView _view; Hud _hud; AudioDirector _director; AudioPlayer _audio; ITelemetry _telemetry; PerfOverlay _perf;
         IReadOnlyList<LevelEntry> _levels;
         PlayerProgress _progress; IRewardedAd _ads;
+        TeachingCoach _coach = new TeachingCoach(false, 0);
         int _levelIndex; GameSession _session;
         double _clockMs; double _frozenUntilReal; bool _viewIsDebug;
         double _levelStartMs; bool _levelEnded;
@@ -116,6 +117,7 @@ namespace Arrows.Game
             _hud.SetLevel(entry.Title, entry.Subtitle, _session.CablesLeft, _session.State.Hearts, _session.HintsLeft);
             _hud.SetLevelPicker(_levels.Count, index);
             _lastPhase = SessionPhase.Playing; _shownHint = -1; _levelEnded = false;
+            _coach = new TeachingCoach(_auto == null && Teaching.Applies(index, level.Mirrors.Length > 0, _progress, TipStore.MirrorDone), _clockMs);
             _levelStartMs = _clockMs;
             _telemetry.LevelStart(level.Name, level.Hearts);
             _perf?.MarkEvent();
@@ -135,6 +137,7 @@ namespace Arrows.Game
         {
             int id = _session.UseHint(_clockMs);
             if (id < 0) return;
+            _coach.Activity(_clockMs);
             _telemetry.HintUsed(_session.Level.Name, id);
             Sound(SoundEvent.Hint);
             _hud.SetHints(_session.HintsLeft);
@@ -210,6 +213,7 @@ namespace Arrows.Game
             RunScheduled(now);
             _session.Update(now);
             OnPhase(now);
+            if (_coach.Due(now) && _session.Phase == SessionPhase.Playing && !_hud.ModalOpen && _session.ShowFreeHint(now) >= 0) _perf?.MarkEvent();
 
             int hl = _session.HintHighlight(now);
             if (hl != _shownHint) { _view.SetHint(hl); _shownHint = hl; }
@@ -322,6 +326,7 @@ namespace Arrows.Game
             double now = _clockMs;
             var o = _session.Tap(id, now);
             if (!o.Accepted) return o;
+            _coach.Activity(now);
             _perf?.MarkEvent();
             var level = _session.Level;
             foreach (var e in o.Events)
@@ -383,6 +388,7 @@ namespace Arrows.Game
                     Sound(SoundEvent.Win); Haptics.Perform(HapticKind.Click);
                     EndLevel("won");
                     RecordStars();
+                    if (_auto == null && _session.Level.Mirrors.Length > 0) TipStore.MirrorDone = true;
                     break;
                 case SessionPhase.Cleared:
                     _hud.SetProgress(1f);

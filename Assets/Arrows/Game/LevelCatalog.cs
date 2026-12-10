@@ -17,7 +17,7 @@ namespace Arrows.Game
         public bool Shape;
     }
 
-    /// <summary>The play-list (Showcase, pack 1-30, Dog, Heart) and a key resolver for tools. Data comes from Resources/Levels.</summary>
+    /// <summary>The play-list (order from Resources/Levels/playlist.json: pack levels with Showcase, Heart and Dog at fixed positions) and a key resolver for tools. Data comes from Resources/Levels.</summary>
     public static class LevelCatalog
     {
         static Level[] _pack, _shapes, _showcase;
@@ -37,13 +37,7 @@ namespace Arrows.Game
             if (_playlist != null) return _playlist;
             Load();
             var list = new List<LevelEntry>();
-            foreach (var l in _showcase) list.Add(Make(l, false, "showcase"));
-            for (int i = 0; i < _pack.Length; i++) list.Add(Make(_pack[i], false, "pack" + (i + 1)));
-            foreach (var name in new[] { "Dog", "Heart" })
-            {
-                var l = Array.Find(_shapes, s => s.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
-                if (l != null) list.Add(Make(l, true, name.ToLowerInvariant()));
-            }
+            foreach (var key in PlaylistOrder.Parse(Resources.Load<TextAsset>("Levels/playlist").text)) list.Add(Build(key));
             for (int i = 0; i < list.Count; i++) { list[i].Number = i + 1; list[i].Title = "LEVEL " + (i + 1); }
             _playlist = list;
             return list;
@@ -56,6 +50,19 @@ namespace Arrows.Game
             Load();
             if (key == "pack4") return Make(_pack[LevelPick.ClosestToCableCount(_pack, 11)], false, key);
             throw new ArgumentException("unknown level key " + key);
+        }
+
+        /// <summary>Key -> entry: "packN" (1-based), "showcase", "dog", "heart".</summary>
+        static LevelEntry Build(string key)
+        {
+            if (key == "showcase" && _showcase.Length > 0) return Make(_showcase[0], false, key);
+            if (key.StartsWith("pack", StringComparison.Ordinal) && int.TryParse(key.Substring(4), out int n) && n >= 1 && n <= _pack.Length) return Make(_pack[n - 1], false, key);
+            if (key == "dog" || key == "heart")
+            {
+                var l = Array.Find(_shapes, s => s.Name.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (l != null) return Make(l, true, key);
+            }
+            throw new ArgumentException("playlist: unknown level key " + key);
         }
 
         static LevelEntry Make(Level level, bool shape, string key)
