@@ -1,0 +1,120 @@
+  1 Level 1  5x6    cab  8 mir 0 blind-wasted-taps   6.1 free/alive 0.66
+  2 Level 2  5x6    cab  8 mir 0 blind-wasted-taps  10.1 free/alive 0.59
+  3 Level 3  5x7    cab  9 mir 0 blind-wasted-taps  11.7 free/alive 0.50
+  4 Level 4  6x7    cab 11 mir 0 blind-wasted-taps  17.1 free/alive 0.51
+  5 Level 5  6x7    cab 11 mir 0 blind-wasted-taps  16.0 free/alive 0.50
+  6 Level 6  6x7    cab  9 mir 0 blind-wasted-taps  16.0 free/alive 0.47
+  7 Level 7  6x8    cab 10 mir 0 blind-wasted-taps  18.5 free/alive 0.44
+  8 Level 8  6x8    cab 10 mir 0 blind-wasted-taps  20.7 free/alive 0.44
+  9 Level 9  6x8    cab 10 mir 0 blind-wasted-taps  21.1 free/alive 0.44
+ 10 Level 10 7x8    cab 12 mir 0 blind-wasted-taps  23.6 free/alive 0.46
+ 11 Level 11 7x9    cab 13 mir 1 blind-wasted-taps  26.1 free/alive 0.45
+ 12 Level 12 7x9    cab 13 mir 1 blind-wasted-taps  28.6 free/alive 0.47
+ 13 Level 13 7x9    cab 13 mir 1 blind-wasted-taps  30.2 free/alive 0.36
+ 14 Level 14 7x10   cab 13 mir 1 blind-wasted-taps  27.3 free/alive 0.44
+ 15 Level 15 7x10   cab 13 mir 1 blind-wasted-taps  31.5 free/alive 0.41
+ 16 Level 16 8x10   cab 14 mir 2 blind-wasted-taps  32.4 free/alive 0.40
+ 17 Level 17 8x10   cab 15 mir 2 blind-wasted-taps  33.3 free/alive 0.44
+ 18 Level 18 8x11   cab 16 mir 2 blind-wasted-taps  33.1 free/alive 0.46
+ 19 Level 19 8x11   cab 16 mir 2 blind-wasted-taps  34.4 free/alive 0.45
+ 20 Level 20 8x11   cab 16 mir 2 blind-wasted-taps  39.0 free/alive 0.38
+ 21 Level 21 8x12   cab 17 mir 3 blind-wasted-taps  38.7 free/alive 0.42
+ 22 Level 22 9x12   cab 18 mir 3 blind-wasted-taps  41.6 free/alive 0.39
+ 23 Level 23 9x12   cab 19 mir 3 blind-wasted-taps  46.8 free/alive 0.41
+ 24 Level 24 9x12   cab 19 mir 3 blind-wasted-taps  47.2 free/alive 0.42
+ 25 Level 25 9x13   cab 19 mir 3 blind-wasted-taps  50.6 free/alive 0.36
+ 26 Level 26 9x13   cab 17 mir 4 blind-wasted-taps  51.8 free/alive 0.39
+ 27 Level 27 9x13   cab 18 mir 4 blind-wasted-taps  59.8 free/alive 0.39
+ 28 Level 28 10x13  cab 22 mir 4 blind-wasted-taps  53.7 free/alive 0.43
+ 29 Level 29 10x14  cab 22 mir 4 blind-wasted-taps  57.4 free/alive 0.35
+ 30 Level 30 10x14  cab 20 mir 4 blind-wasted-taps  64.3 free/alive 0.36
+ 31 Level 31 10x14  cab 20 mir 4 blind-wasted-taps  60.3 free/alive 0.36
+ 32 Level 32 10x14  cab 19 mir 4 blind-wasted-taps  64.9 free/alive 0.34
+ 33 Level 33 10x14  cab 21 mir 4 blind-wasted-taps  68.7 free/alive 0.36
+ 34 Level 34 10x14  cab 19 mir 4 blind-wasted-taps  66.4 free/alive 0.32
+ 35 Level 35 10x14  cab 20 mir 4 blind-wasted-taps  64.5 free/alive 0.34
+ 36 Level 36 10x14  cab 21 mir 4 blind-wasted-taps  70.1 free/alive 0.37
+ 37 Level 37 10x14  cab 21 mir 4 blind-wasted-taps  65.6 free/alive 0.37
+ 38 Level 38 10x14  cab 19 mir 4 blind-wasted-taps  74.9 free/alive 0.29
+ 39 Level 39 10x14  cab 21 mir 4 blind-wasted-taps  80.4 free/alive 0.30
+ 40 Level 40 10x14  cab 21 mir 4 blind-wasted-taps  72.4 free/alive 0.33
+ 41 Level 41 10x14  cab 21 mir 5 blind-wasted-taps  73.9 free/alive 0.32
+ 42 Level 42 10x14  cab 21 mir 5 blind-wasted-taps  76.6 free/alive 0.32
+ 43 Level 43 10x14  cab 20 mir 5 blind-wasted-taps  79.6 free/alive 0.34
+ 44 Level 44 10x14  cab 20 mir 5 blind-wasted-taps  75.1 free/alive 0.34
+ 45 Level 45 10x14  cab 21 mir 5 blind-wasted-taps  86.9 free/alive 0.31
+ 46 Level 46 10x14  cab 20 mir 5 blind-wasted-taps  79.8 free/alive 0.34
+ 47 Level 47 10x14  cab 22 mir 5 blind-wasted-taps  82.9 free/alive 0.33
+ 48 Level 48 10x14  cab 19 mir 5 blind-wasted-taps  91.9 free/alive 0.32
+ 49 Level 49 10x14  cab 19 mir 5 blind-wasted-taps  93.6 free/alive 0.34
+ 50 Level 50 10x14  cab 18 mir 5 blind-wasted-taps  82.3 free/alive 0.33
+ 51 Level 51 10x15  cab 22 mir 5 blind-wasted-taps  92.9 free/alive 0.35
+ 52 Level 52 10x15  cab 21 mir 5 blind-wasted-taps  99.5 free/alive 0.34
+ 53 Level 53 10x15  cab 22 mir 5 blind-wasted-taps  86.0 free/alive 0.30
+ 54 Level 54 10x15  cab 21 mir 5 blind-wasted-taps  97.3 free/alive 0.31
+ 55 Level 55 10x15  cab 20 mir 5 blind-wasted-taps  91.5 free/alive 0.34
+ 56 Level 56 10x15  cab 21 mir 5 blind-wasted-taps  90.2 free/alive 0.33
+ 57 Level 57 10x15  cab 21 mir 5 blind-wasted-taps 100.3 free/alive 0.26
+ 58 Level 58 10x15  cab 21 mir 5 blind-wasted-taps 105.1 free/alive 0.30
+ 59 Level 59 10x15  cab 22 mir 5 blind-wasted-taps 111.2 free/alive 0.26
+ 60 Level 60 10x15  cab 23 mir 5 blind-wasted-taps  99.0 free/alive 0.31
+ 61 Level 61 10x15  cab 22 mir 6 blind-wasted-taps 109.1 free/alive 0.29
+ 62 Level 62 10x15  cab 22 mir 6 blind-wasted-taps  99.6 free/alive 0.29
+ 63 Level 63 10x15  cab 22 mir 6 blind-wasted-taps 109.5 free/alive 0.31
+ 64 Level 64 10x15  cab 22 mir 6 blind-wasted-taps 120.6 free/alive 0.29
+ 65 Level 65 10x15  cab 20 mir 6 blind-wasted-taps 111.0 free/alive 0.28
+ 66 Level 66 10x15  cab 21 mir 6 blind-wasted-taps 112.6 free/alive 0.32
+ 67 Level 67 10x15  cab 23 mir 6 blind-wasted-taps 102.2 free/alive 0.33
+ 68 Level 68 10x15  cab 22 mir 6 blind-wasted-taps  93.9 free/alive 0.30
+ 69 Level 69 10x15  cab 20 mir 6 blind-wasted-taps  96.7 free/alive 0.29
+ 70 Level 70 10x15  cab 22 mir 6 blind-wasted-taps 125.8 free/alive 0.23
+ 71 Level 71 11x15  cab 25 mir 6 blind-wasted-taps 126.8 free/alive 0.26
+ 72 Level 72 11x15  cab 23 mir 6 blind-wasted-taps 102.0 free/alive 0.33
+ 73 Level 73 11x15  cab 24 mir 6 blind-wasted-taps 129.5 free/alive 0.32
+ 74 Level 74 11x15  cab 25 mir 6 blind-wasted-taps 135.3 free/alive 0.27
+ 75 Level 75 11x15  cab 23 mir 6 blind-wasted-taps 121.0 free/alive 0.26
+ 76 Level 76 11x15  cab 22 mir 6 blind-wasted-taps 133.1 free/alive 0.26
+ 77 Level 77 11x15  cab 24 mir 6 blind-wasted-taps 112.6 free/alive 0.30
+ 78 Level 78 11x15  cab 25 mir 6 blind-wasted-taps 124.5 free/alive 0.29
+ 79 Level 79 11x15  cab 24 mir 6 blind-wasted-taps 127.0 free/alive 0.25
+ 80 Level 80 11x15  cab 23 mir 6 blind-wasted-taps 135.5 free/alive 0.27
+ 81 Level 81 11x15  cab 23 mir 7 blind-wasted-taps 136.6 free/alive 0.26
+ 82 Level 82 11x15  cab 25 mir 7 blind-wasted-taps 117.0 free/alive 0.33
+ 83 Level 83 11x15  cab 24 mir 7 blind-wasted-taps 117.5 free/alive 0.30
+ 84 Level 84 11x15  cab 24 mir 7 blind-wasted-taps 115.7 free/alive 0.25
+ 85 Level 85 11x15  cab 25 mir 7 blind-wasted-taps 131.6 free/alive 0.29
+ 86 Level 86 11x15  cab 23 mir 7 blind-wasted-taps 140.8 free/alive 0.31
+ 87 Level 87 11x15  cab 23 mir 7 blind-wasted-taps 137.1 free/alive 0.30
+ 88 Level 88 11x15  cab 22 mir 7 blind-wasted-taps 146.2 free/alive 0.25
+ 89 Level 89 11x15  cab 23 mir 7 blind-wasted-taps 147.2 free/alive 0.27
+ 90 Level 90 11x15  cab 23 mir 7 blind-wasted-taps 139.4 free/alive 0.26
+ 91 Level 91 11x16  cab 24 mir 7 blind-wasted-taps 137.1 free/alive 0.29
+ 92 Level 92 11x16  cab 24 mir 7 blind-wasted-taps 126.5 free/alive 0.28
+ 93 Level 93 11x16  cab 25 mir 7 blind-wasted-taps 126.0 free/alive 0.28
+ 94 Level 94 11x16  cab 25 mir 7 blind-wasted-taps 166.0 free/alive 0.25
+ 95 Level 95 11x16  cab 25 mir 7 blind-wasted-taps 111.1 free/alive 0.29
+ 96 Level 96 11x16  cab 25 mir 7 blind-wasted-taps 147.0 free/alive 0.22
+ 97 Level 97 11x16  cab 26 mir 7 blind-wasted-taps 133.7 free/alive 0.24
+ 98 Level 98 11x16  cab 26 mir 7 blind-wasted-taps 142.7 free/alive 0.26
+ 99 Level 99 11x16  cab 25 mir 7 blind-wasted-taps 147.6 free/alive 0.31
+100 Level 100 11x16  cab 26 mir 7 blind-wasted-taps 137.3 free/alive 0.30
+101 Level 101 11x16  cab 26 mir 7 blind-wasted-taps 150.2 free/alive 0.26
+102 Level 102 11x16  cab 26 mir 7 blind-wasted-taps 149.3 free/alive 0.27
+103 Level 103 11x16  cab 25 mir 7 blind-wasted-taps 134.8 free/alive 0.25
+104 Level 104 11x16  cab 25 mir 7 blind-wasted-taps 142.3 free/alive 0.28
+105 Level 105 11x16  cab 27 mir 7 blind-wasted-taps 158.8 free/alive 0.27
+106 Level 106 11x16  cab 24 mir 8 blind-wasted-taps 156.1 free/alive 0.26
+107 Level 107 11x16  cab 26 mir 8 blind-wasted-taps 139.0 free/alive 0.31
+108 Level 108 11x16  cab 25 mir 8 blind-wasted-taps 149.2 free/alive 0.26
+109 Level 109 11x16  cab 26 mir 8 blind-wasted-taps 142.5 free/alive 0.29
+110 Level 110 11x16  cab 26 mir 8 blind-wasted-taps 153.2 free/alive 0.29
+111 Level 111 11x16  cab 25 mir 8 blind-wasted-taps 155.7 free/alive 0.25
+112 Level 112 11x16  cab 26 mir 8 blind-wasted-taps 136.1 free/alive 0.25
+113 Level 113 11x16  cab 25 mir 8 blind-wasted-taps 153.1 free/alive 0.28
+114 Level 114 11x16  cab 27 mir 8 blind-wasted-taps 151.6 free/alive 0.26
+115 Level 115 11x16  cab 26 mir 8 blind-wasted-taps 163.1 free/alive 0.25
+116 Level 116 11x16  cab 24 mir 8 blind-wasted-taps 137.1 free/alive 0.27
+117 Level 117 11x16  cab 28 mir 8 blind-wasted-taps 140.2 free/alive 0.29
+118 Level 118 11x16  cab 25 mir 8 blind-wasted-taps 161.7 free/alive 0.30
+119 Level 119 11x16  cab 24 mir 8 blind-wasted-taps 145.1 free/alive 0.25
+120 Level 120 11x16  cab 24 mir 8 blind-wasted-taps 161.5 free/alive 0.22
