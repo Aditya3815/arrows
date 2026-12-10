@@ -56,6 +56,19 @@ namespace Arrows.Core
             return TravelCells;
         }
 
+        /// <summary>Tail speed in cells per second at the given time: 0 before the slide, while waiting for a cell and after the end.</summary>
+        public double SpeedAt(double tMs)
+        {
+            double t = tMs / 1000.0;
+            if (Pieces.Length == 0 || t <= Pieces[0].T0 || t >= Pieces[Pieces.Length - 1].T1) return 0;
+            for (int i = 0; i < Pieces.Length; i++)
+            {
+                var p = Pieces[i];
+                if (t <= p.T1) return p.V0 + p.A * (t - p.T0);
+            }
+            return 0;
+        }
+
         /// <summary>First time (ms) at which the tail advance reaches <paramref name="advance"/>; +Infinity if it never does.</summary>
         public double TimeAtAdvanceMs(double advance)
         {

@@ -40,6 +40,21 @@ namespace Arrows.Core.Tests
         }
 
         [Test]
+        public void Speed_is_zero_at_rest_rises_with_the_acceleration_then_cruises_and_is_zero_while_waiting()
+        {
+            var level = Crossing();
+            var schedule = new ClearanceSchedule(new MotionTuning());
+            var b = schedule.Start(level, level.Arrows[0], 0);
+            var a = schedule.Start(level, level.Arrows[1], 0);
+            Assert.AreEqual(0, b.SpeedAt(-5), 1e-9);
+            Assert.AreEqual(0, b.SpeedAt(LiftMs), 1e-9);
+            Assert.AreEqual(8, b.SpeedAt(LiftMs + 100), 1e-6, "80 cells/s^2 for 100 ms");
+            Assert.AreEqual(20, b.SpeedAt(LiftMs + 300), 1e-6, "cruise");
+            Assert.AreEqual(0, b.SpeedAt(b.FinishMs + 1), 1e-9);
+            Assert.AreEqual(0, a.SpeedAt(300), 1e-9, "A is holding at the crossing until 330 ms");
+        }
+
+        [Test]
         public void Release_time_of_a_cell_is_when_the_tail_has_left_it()
         {
             var level = Crossing();
