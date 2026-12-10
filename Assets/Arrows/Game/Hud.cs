@@ -57,7 +57,8 @@ namespace Arrows.Game
         readonly GameObject _levelsPanel;
         readonly UiButton[] _levelBtns = new UiButton[MaxLevelButtons];
         readonly Image[][] _levelStars = new Image[MaxLevelButtons][];
-        readonly UiButton _closeLevels; readonly Text _levelsSummary;
+        readonly UiButton _closeLevels, _prevPage, _nextPage; readonly Text _levelsSummary;
+        int _page;                                                     // level-select page, MaxLevelButtons levels each
         PlayerProgress _progress;
 
         UiButton _pressed;
@@ -169,9 +170,9 @@ namespace Arrows.Game
             for (int i = 0; i < MaxLevelButtons; i++)
             {
                 float x = 30 + (i % LevelCols) * 109, y = 110 + (i / LevelCols) * 124;
-                int index = i;
+                int slot = i;
                 _levelBtns[i] = new UiButton(lp, "Level" + i, x, y, 96, 110, (i + 1).ToString(), 26);
-                _levelBtns[i].Clicked = () => { if (_progress == null || _progress.IsUnlocked(index)) { _levelsPanel.SetActive(false); LevelChosen?.Invoke(index); } };
+                _levelBtns[i].Clicked = () => { int index = _page * MaxLevelButtons + slot; if (index < _levelCount && (_progress == null || _progress.IsUnlocked(index))) { _levelsPanel.SetActive(false); LevelChosen?.Invoke(index); } };
                 _levelStars[i] = new Image[3];
                 for (int s = 0; s < 3; s++)
                 {
@@ -180,7 +181,11 @@ namespace Arrows.Game
                 }
             }
             _levelsSummary = UiKit.Label(lp, "Summary", 0, 980, 700, 40, 20, UiKit.Dim, TextAnchor.MiddleCenter);
-            _closeLevels = new UiButton(lp, "CloseLevels", 30, 1050, 640, 84, "CLOSE", 24);
+            _prevPage = new UiButton(lp, "PrevPage", 30, 1050, 140, 84, "<", 28);
+            _closeLevels = new UiButton(lp, "CloseLevels", 190, 1050, 320, 84, "CLOSE", 24);
+            _nextPage = new UiButton(lp, "NextPage", 530, 1050, 140, 84, ">", 28);
+            _prevPage.Clicked = () => { if (_page > 0) { _page--; RefreshLevels(); } };
+            _nextPage.Clicked = () => { if (_page < LevelPages - 1) { _page++; RefreshLevels(); } };
             _closeLevels.Clicked = () => _levelsPanel.SetActive(false);
             _levelsPanel.SetActive(false);
             RefreshMenu();
@@ -309,27 +314,35 @@ namespace Arrows.Game
         public void OpenLevels()
         {
             _menuPanel.SetActive(false);
+            int target = _progress == null ? 0 : Mathf.Min(_progress.FirstUncleared, _levelCount - 1);       // open on the page of the level to play next
+            _page = Mathf.Clamp(target / MaxLevelButtons, 0, LevelPages - 1);
             RefreshLevels();
             _levelsPanel.SetActive(true);
         }
 
+        int LevelPages => Mathf.Max(1, (_levelCount + MaxLevelButtons - 1) / MaxLevelButtons);
+
         void RefreshLevels()
         {
-            int shown = Mathf.Min(_levelCount, MaxLevelButtons);
-            int total = 0;
+            _page = Mathf.Clamp(_page, 0, LevelPages - 1);
+            int first = _page * MaxLevelButtons;
             for (int i = 0; i < MaxLevelButtons; i++)
             {
-                bool visible = i < shown;
+                int index = first + i;
+                bool visible = index < _levelCount;
                 _levelBtns[i].SetVisible(visible);
                 for (int s = 0; s < 3; s++) _levelStars[i][s].gameObject.SetActive(visible);
                 if (!visible) continue;
-                bool unlocked = _progress == null || _progress.IsUnlocked(i);
-                int st = _progress == null ? 0 : _progress.StarsOf(i);
-                total += st;
+                _levelBtns[i].SetLabel((index + 1).ToString());
+                bool unlocked = _progress == null || _progress.IsUnlocked(index);
+                int st = _progress == null ? 0 : _progress.StarsOf(index);
                 _levelBtns[i].SetEnabled(unlocked);
                 for (int s = 0; s < 3; s++) _levelStars[i][s].color = !unlocked ? UiKit.StarLocked : (s < st ? UiKit.Ochre : UiKit.StarEmpty);
             }
-            _levelsSummary.text = UiKit.Track("STARS " + total + " / " + shown * Stars.Max, 20);
+            _prevPage.SetEnabled(_page > 0);
+            _nextPage.SetEnabled(_page < LevelPages - 1);
+            int total = _progress == null ? 0 : _progress.TotalStars;
+            _levelsSummary.text = UiKit.Track("PAGE " + (_page + 1) + " / " + LevelPages + "   STARS " + total + " / " + _levelCount * Stars.Max, 20);
         }
 
         public void HideCard() { _card.SetActive(false); }
@@ -358,7 +371,7 @@ namespace Arrows.Game
 
             _active.Clear();
             if (_devPanel.activeSelf) { _active.Add(_viewBtn); _active.Add(_tuningBtn); _active.Add(_perfBtn); _active.Add(_prevLevel); _active.Add(_nextLevel); _active.Add(_loadLevel); _active.Add(_closeDev); }
-            else if (_levelsPanel.activeSelf) { foreach (var b in _levelBtns) _active.Add(b); _active.Add(_closeLevels); }
+            else if (_levelsPanel.activeSelf) { foreach (var b in _levelBtns) _active.Add(b); _active.Add(_prevPage); _active.Add(_nextPage); _active.Add(_closeLevels); }
             else if (_menuPanel.activeSelf) { _active.Add(_soundBtn); _active.Add(_hapticsBtn); _active.Add(_reducedBtn); _active.Add(_levelsBtn); _active.Add(_closeMenu); }
             else if (_card.activeSelf) foreach (var b in _cardButtons) _active.Add(b);
             else { _active.Add(_hint); _active.Add(_undo); _active.Add(_back); _active.Add(_bulb); }

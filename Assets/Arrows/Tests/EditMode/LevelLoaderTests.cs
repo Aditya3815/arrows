@@ -7,9 +7,9 @@ namespace Arrows.Core.Tests
     public class LevelLoaderTests
     {
         [Test]
-        public void Pack_loads_30_levels()
+        public void Pack_loads_120_levels()
         {
-            Assert.AreEqual(30, LevelLoader.LoadPack(TestData.Levels).Length);
+            Assert.AreEqual(120, LevelLoader.LoadPack(TestData.Levels).Length);
         }
 
         [Test]
@@ -39,7 +39,10 @@ namespace Arrows.Core.Tests
                 if (i >= 5) Assert.GreaterOrEqual(lens.Average(), 4.0, l.Name + ": mean cable length");
                 if (i >= 20) Assert.GreaterOrEqual(lens.Average(), 5.0, l.Name + ": mean cable length on the big boards");
                 if (i < 10) Assert.AreEqual(0, l.Mirrors.Length, l.Name + ": mirrors start at level 11");
-                else Assert.That(l.Mirrors.Length, Is.InRange(1, 4), l.Name);
+                else Assert.That(l.Mirrors.Length, Is.InRange(1, 9), l.Name);
+                Assert.LessOrEqual(l.W, 11, l.Name + ": boards stay within 11 x 16 until the phone perf gate");
+                Assert.LessOrEqual(l.H, 16, l.Name + ": boards stay within 11 x 16 until the phone perf gate");
+                Assert.LessOrEqual(l.Arrows.Length, 34, l.Name + ": fewer than 35 cables until the phone perf gate");
                 var s = Engine.CreateState(l);
                 while (s.Status == GameStatus.Playing) s = Engine.Tap(s, AutoplayPlanner.Next(s, false)).State;
                 Assert.AreEqual(GameStatus.Won, s.Status, l.Name + ": solvable");

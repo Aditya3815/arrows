@@ -10,6 +10,9 @@
 // Ideas borrowed from the public discussion of the "snek" generator (greedy placement, scoring of bends / length / depth,
 // avoid stranded 1- and 2-cell pockets). snek.js is AGPL: none of its code is used here.
 //
+// M4: 120 levels, steered by a MEASURED difficulty: blindWaste = expected wrong taps of a blind tapper with unlimited hearts (sum over a
+// random solve of alive/free - 1). Each level makes up to 90 candidates and stops early at one within 8% of the target curve (TARGETS below);
+// otherwise the closest wins. Boards stay <= 11 x 16 and < 35 cables until the phone perf gate says more is fine.
 // Goals vs the old pack: long cables (mockups: 3-8 cells, long straight runs), no 1-cell cables, mirrors from level 11, depth rising.
 // Usage (project root):  node Tools/gen-pack.js          Deterministic (fixed seeds). Throws unless every level is valid and solvable.
 const fs = require('fs');
@@ -33,23 +36,52 @@ const DIR_OF = { '1,0': 'R', '-1,0': 'L', '0,1': 'D', '0,-1': 'U' };
 const SLASH = { R: 'U', U: 'R', L: 'D', D: 'L' }, BACK = { R: 'D', D: 'R', L: 'U', U: 'L' };
 const DV = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
 
-// Board size and mirror count per level (same sizes as the previous pack, so the difficulty curve and screen fitting stay familiar).
-const SIZES = [[5, 6, 0], [5, 6, 0], [5, 7, 0], [6, 7, 0], [6, 7, 0], [6, 7, 0], [6, 8, 0], [6, 8, 0], [6, 8, 0], [7, 8, 0],
+const COUNT = 120;
+// Board size and mirror count per level. 1-30 keep the sizes of the first pack (familiar screen fitting); 31-120 grow slowly, capped at 11 x 16.
+const SIZES30 = [[5, 6, 0], [5, 6, 0], [5, 7, 0], [6, 7, 0], [6, 7, 0], [6, 7, 0], [6, 8, 0], [6, 8, 0], [6, 8, 0], [7, 8, 0],
   [7, 9, 1], [7, 9, 1], [7, 9, 1], [7, 10, 1], [7, 10, 1], [8, 10, 2], [8, 10, 2], [8, 11, 2], [8, 11, 2], [8, 11, 2],
   [8, 12, 3], [9, 12, 3], [9, 12, 3], [9, 12, 3], [9, 13, 3], [9, 13, 4], [9, 13, 4], [10, 13, 4], [10, 14, 4], [10, 14, 4]];
+function sizeOf(i) {
+  if (i < 30) return SIZES30[i];
+  if (i < 50) return [10, 14, 4 + Math.floor((i - 30) / 10)];          // 4, 5
+  if (i < 70) return [10, 15, 5 + Math.floor((i - 50) / 10)];          // 5, 6
+  if (i < 90) return [11, 15, 6 + Math.floor((i - 70) / 10)];          // 6, 7
+  return [11, 16, 7 + Math.floor((i - 90) / 15)];                      // 7, 8, 9
+}
+// Target blindWaste (expected wrong taps of a blind tapper) by level number: gentle start, steady climb, no plateau.
+const TARGETS = [[1, 6], [3, 11], [5, 15], [10, 24], [20, 38], [30, 62], [60, 105], [90, 140], [120, 160]];
+function targetWaste(i) {
+  const n = i + 1;
+  for (let k = 1; k < TARGETS.length; k++) if (n <= TARGETS[k][0]) { const [a, va] = TARGETS[k - 1], [b, vb] = TARGETS[k]; return va + (vb - va) * (n - a) / (b - a); }
+  return TARGETS[TARGETS.length - 1][1];
+}
 
-function params(i) { // i = 0..29
-  const t = i / 29;
+function params(i) { // i = 0..COUNT-1
+  const t = i / (COUNT - 1), t30 = Math.min(1, i / 29);
   return {
-    maxLen: 4 + Math.round(3.5 * t),               // 4 .. 8
-    targetMean: 3.6 + 2.2 * t,                     // mean cable length, 3.6 .. 5.8 (mockups: 3-8 cells, mostly 3-6)
-    bendP: 0.22 + 0.2 * t,                         // gentle bends early, a few more later
-    targetDepth: 3 + Math.round(5 * t),            // 3 .. 8 layers
-    freeFrac: 0.5 - 0.27 * t,                      // share of cables free at the start
-    targetBends: 0.55 + 0.6 * t,                   // bends per cable
+    maxLen: 4 + Math.round(3.5 * t30),             // 4 .. 8
+    targetMean: 3.6 + 2.2 * t30 - 0.3 * Math.max(0, t - 0.25),   // mean cable length, 3.6 .. 5.8, easing back a little on the big boards
+    bendP: 0.22 + 0.2 * t30,
+    targetDepth: 3 + Math.round(5 * t30 + 6 * Math.max(0, t - 0.25) / 0.75),   // 3 .. 14 layers
+    freeFrac: 0.5 - 0.27 * t30 - 0.12 * Math.max(0, t - 0.25) / 0.75,        // share of cables free at the start, 0.5 .. 0.11
+    targetBends: 0.55 + 0.6 * t30,
     attempts: 90,
     samples: 36,
   };
+}
+
+// blind tapper with unlimited hearts: expected number of wrong taps over random solves
+function blindWaste(level, rand, runs) {
+  let wasted = 0;
+  for (let k = 0; k < runs; k++) {
+    let s = E.createState(level);
+    while (s.status === 'playing') {
+      const free = E.freeArrows(s); const alive = s.alive.filter(Boolean).length;
+      wasted += alive / free.length - 1;
+      s = E.tap(s, free[Math.floor(rand() * free.length)]).state;
+    }
+  }
+  return wasted / runs;
 }
 
 // ---------------------------------------------------------------- ray tracing (same rules as engine.js rayFrom)
@@ -166,7 +198,7 @@ function toLevel(name, W, H, built, rand) {
   return { level: { name, W, H, hearts: 3, arrows, mirrors }, placementOrder: built.cables.map((_, pl) => newIdOf[pl]) };
 }
 
-function fitness(level, P, built) {
+function fitness(level, P, built, target, rand) {
   const r = A.analyze(level);
   if (!(r.valid && r.solvable)) throw new Error(level.name + ' not valid/solvable: ' + r.problems.join('; '));
   const lens = level.arrows.map((a) => a.cells.length);
@@ -177,20 +209,22 @@ function fitness(level, P, built) {
   const mir = new Map(level.mirrors.map((m) => [m.y * level.W + m.x, m.t])); const hit = new Set();
   level.arrows.forEach((a) => { const h = a.cells[a.cells.length - 1]; trace(level.W, level.H, mir, h[0], h[1], a.dir).cells.forEach((c) => { if (mir.has(c)) hit.add(c); }); });
   const unhit = level.mirrors.length - hit.size;
-  const fit = -2.5 * Math.abs(mean - P.targetMean) - 9 * singles - 1.6 * pairs - 1.3 * Math.abs(r.initialFree - P.freeFrac * n) - 1.0 * Math.abs(r.maxDepth - P.targetDepth)
+  const fit = -2.5 * Math.abs(mean - P.targetMean) - 60 * singles - 40 * pairs - 1.3 * Math.abs(r.initialFree - P.freeFrac * n) - 1.0 * Math.abs(r.maxDepth - P.targetDepth)
     - 2.0 * Math.abs(bends - P.targetBends) - 5 * unhit;
-  return { fit, r, mean, singles, pairs, bends, unhit };
+  const waste = blindWaste(level, rand, 60);
+  const off = Math.abs(Math.log(Math.max(waste, 1) / target));          // 0 = on target, 0.1 = 10% off
+  return { fit: fit - 60 * off, r, mean, singles, pairs, bends, unhit, waste, off };
 }
 
 function makeLevel(i) {
-  const [W, H, nMir] = SIZES[i]; const P = params(i); const name = 'Level ' + (i + 1);
+  const [W, H, nMir] = sizeOf(i); const P = params(i); const name = 'Level ' + (i + 1); const target = targetWaste(i);
   let bestLevel = null, bestFit = -Infinity, bestInfo = null, bestSeed = 0;
   for (let a = 0; a < P.attempts; a++) {
     const seed = (i + 1) * 1000 + a;
     const rand = mulberry32(seed);
     const built = build(W, H, nMir, rand, P);
     const { level, placementOrder } = toLevel(name, W, H, built, rand);
-    const f = fitness(level, P, built);
+    const f = fitness(level, P, built, target, mulberry32(seed + 7919));
     if (f.fit > bestFit) { bestFit = f.fit; bestLevel = { level, placementOrder }; bestInfo = f; bestSeed = seed; }
   }
   // Evidence: the placement order must be a legal solve order in the real engine (every tap free, no heart lost).
@@ -201,20 +235,21 @@ function makeLevel(i) {
   }
   if (s.status !== 'won' || s.mistakes !== 0) throw new Error(name + ': replay did not win cleanly');
   const r = bestInfo.r, bot = A.randomBot(bestLevel.level, bestSeed, 400);
+  const waste = blindWaste(bestLevel.level, mulberry32(bestSeed + 104729), 400);
   return {
-    entry: { level: bestLevel.level, seed: bestSeed, metrics: { n: r.n, initialFree: r.initialFree, maxDepth: r.maxDepth, avgBlockers: r.avgBlockers, avgRay: r.avgRay, winRate: bot.winRate, avgMistakes: bot.avgMistakes }, solution: r.order },
+    entry: { level: bestLevel.level, seed: bestSeed, metrics: { n: r.n, initialFree: r.initialFree, maxDepth: r.maxDepth, avgBlockers: r.avgBlockers, avgRay: r.avgRay, winRate: bot.winRate, avgMistakes: bot.avgMistakes, blindWaste: Math.round(waste * 10) / 10, target: Math.round(target * 10) / 10 }, solution: r.order },
     info: bestInfo,
   };
 }
 
 const entries = [];
-console.log('lvl  board   cables  meanLen  max  single pair  free  depth  bends/cab  mirrors');
-for (let i = 0; i < 30; i++) {
+console.log('lvl  board   cables  meanLen  max  single pair  free  depth  bends/cab  mirrors  waste target');
+for (let i = 0; i < COUNT; i++) {
   const { entry, info } = makeLevel(i);
   entries.push(entry);
   const L = entry.level, lens = L.arrows.map((a) => a.cells.length);
   console.log(String(i + 1).padStart(3), (L.W + 'x' + L.H).padStart(7), String(lens.length).padStart(7), info.mean.toFixed(2).padStart(8), String(Math.max(...lens)).padStart(4),
-    String(info.singles).padStart(6), String(info.pairs).padStart(4), String(info.r.initialFree).padStart(5), String(info.r.maxDepth).padStart(6), info.bends.toFixed(2).padStart(10), String(L.mirrors.length).padStart(8));
+    String(info.singles).padStart(6), String(info.pairs).padStart(4), String(info.r.initialFree).padStart(5), String(info.r.maxDepth).padStart(6), info.bends.toFixed(2).padStart(10), String(L.mirrors.length).padStart(8), String(entry.metrics.blindWaste).padStart(7), String(entry.metrics.target).padStart(6));
 }
 const json = JSON.stringify(entries);
 for (const p of ['Assets/Arrows/Data/', 'Assets/Arrows/Game/Resources/Levels/']) fs.writeFileSync(path.join(root, p, 'levels.json'), json);

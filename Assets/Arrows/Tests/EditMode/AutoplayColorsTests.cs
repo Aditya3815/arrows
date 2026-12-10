@@ -94,7 +94,7 @@ namespace Arrows.Core.Tests
             var pack = LevelLoader.LoadPack(TestData.Levels);
             Assert.AreEqual(3, LevelPick.ClosestToCableCount(pack, 11), "levels 4 and 5 both have 11 cables, the first wins");
             Assert.AreEqual(0, LevelPick.ClosestToCableCount(pack, 6), "the smallest levels have 8 cables; level 1 is the first of them");
-            Assert.AreEqual(27, LevelPick.ClosestToCableCount(pack, 500), "levels 28 and 29 both have the most cables (22), the first wins");
+            Assert.AreEqual(116, LevelPick.ClosestToCableCount(pack, 500), "level 117 has the most cables (28), no other level has that many");
         }
 
         static List<(int, int)> Touching(Level level)
