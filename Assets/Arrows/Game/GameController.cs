@@ -14,11 +14,11 @@ namespace Arrows.Game
     public sealed class GameController : MonoBehaviour
     {
         const float PickRadius = 0.85f;
-        const string ProgressKey = "arrows.level_index";
 
         MotionTuning _tuning = new MotionTuning();
         BoardStage _stage; IBoardView _view; Hud _hud; AudioDirector _director; AudioPlayer _audio; ITelemetry _telemetry; PerfOverlay _perf;
         IReadOnlyList<LevelEntry> _levels;
+        PlayerProgress _progress; IRewardedAd _ads;
         int _levelIndex; GameSession _session;
         double _clockMs; double _frozenUntilReal; bool _viewIsDebug;
         double _levelStartMs; bool _levelEnded;
@@ -57,13 +57,18 @@ namespace Arrows.Game
             _hud = new Hud(transform, _tuning, TuningPanel.FilePath);
             _hud.HintPressed += OnHint; _hud.UndoPressed += OnUndo; _hud.CardPressed += OnCardButton;
             _hud.DevLoadLevel += i => LoadLevel(i);
+            _hud.LevelChosen += i => LoadLevel(i);
+            _hud.RevivePressed += OnRevive;
+            _progress = ProgressStore.Load(_levels.Count);
+            _hud.BindProgress(_progress);
+            _ads = new PlaceholderRewardedAd();               // PLACEHOLDER: grants the reward at once, swap for the ad SDK
             _hud.DevPerfToggled += on => { if (_perf != null) _perf.Visible = on; };
             _hud.UiTapped += () => { Sound(SoundEvent.UiTap); Haptics.Perform(HapticKind.Tick); _perf?.MarkEvent(); };
             GameSettings.Changed += OnSettingsChanged;
             if (Debug.isDebugBuild) { _perf = new PerfOverlay(_hud.Canvas.transform); _perf.Visible = LaunchArgs.Get("perf") == "on" || !string.IsNullOrEmpty(LaunchArgs.Get("autoplay")); }
 
-            // start level: --level <1-based number or key> for tests, otherwise where the player left off (PlayerPrefs)
-            int start = Mathf.Clamp(PlayerPrefs.GetInt(ProgressKey, 0), 0, _levels.Count - 1);
+            // start level: --level <1-based number or key> for tests, otherwise the first level the player has not cleared yet (the last one when all are cleared)
+            int start = Mathf.Clamp(_progress.FirstUncleared, 0, _levels.Count - 1);
             string levelArg = LaunchArgs.Get("level");
             if (!string.IsNullOrEmpty(levelArg)) start = IndexOf(levelArg, start);
             string auto = LaunchArgs.Get("autoplay");
@@ -94,7 +99,6 @@ namespace Arrows.Game
             if (_session != null && !_levelEnded) EndLevel("quit");
             index = ((index % _levels.Count) + _levels.Count) % _levels.Count;
             _levelIndex = index;
-            PlayerPrefs.SetInt(ProgressKey, index); PlayerPrefs.Save();
             var entry = _levels[index];
             var level = entry.Level;
             _session = new GameSession(level, _tuning);
@@ -145,6 +149,25 @@ namespace Arrows.Game
             _telemetry.UndoUsed(_session.Level.Name, id, _session.UndoDepth);
             _hud.SetCablesLeft(_session.CablesLeft); _hud.SetProgress((float)_session.Progress);
             _perf?.MarkEvent();
+        }
+
+        // Revive: the player watches a rewarded ad (placeholder grants it at once), then the failed level goes on with one heart.
+        void OnRevive()
+        {
+            var session = _session;
+            if (!session.CanRevive) return;
+            _ads.Show(earned =>
+            {
+                if (!earned || session != _session || !session.Revive()) return;       // ad skipped, or the player left the level meanwhile
+                _view.SetFailed(false);
+                _hud.HideCard();
+                _hud.SetHearts(session.State.Hearts, false);
+                _hud.SetCablesLeft(session.CablesLeft);
+                _lastPhase = SessionPhase.Playing;
+                _levelEnded = false;                                                    // the level is running again: its real end is still to come
+                _telemetry.Revive(session.Level.Name, session.State.Hearts);
+                _perf?.MarkEvent();
+            });
         }
 
         void OnCardButton()
@@ -210,15 +233,80 @@ namespace Arrows.Game
             if (_perf != null) { _perf.Extra = "view " + _view.Name + "  moving " + _view.MovingCount; _perf.EndFrame(); }
         }
 
+        // ---- pointer: taps, and on zoomable boards (small cells such as the Dog) pinch-zoom, one-finger pan and two-finger-tap reset
+        bool _tapCandidate, _tapMoved, _pinchActive;
+        Vector2 _tapStart, _lastPos, _pinchPrevMid;
+        float _tapT, _pinchPrevDist, _pinchStartT, _pinchTravel;
+        float DragSlopPx => Mathf.Max(12f, 12f * (Screen.dpi > 1f ? Screen.dpi / 160f : 1f));
+
         void PollPointer()
         {
+            if (_stage.ZoomEnabled)
+            {
+                var mouse = Mouse.current;
+                if (mouse != null) { float wheel = mouse.scroll.ReadValue().y; if (Mathf.Abs(wheel) > 0.01f) { var mp = mouse.position.ReadValue(); _stage.Gesture(mp, mp, Mathf.Pow(1.1f, wheel / 120f)); } }
+                if (PollPinch()) { _tapCandidate = false; return; }
+            }
             var ptr = Pointer.current;
             if (ptr == null) return;
             bool pressed = ptr.press.wasPressedThisFrame, released = ptr.press.wasReleasedThisFrame, down = ptr.press.isPressed;
             if (!pressed && !released && !down) return;
             Vector2 pos = ptr.position.ReadValue();
             bool consumed = _hud.Pointer(pos, pressed, released, down);
-            if (pressed && !consumed) TapAtScreen(pos);
+            if (!_stage.ZoomEnabled)
+            {
+                if (pressed && !consumed) TapAtScreen(pos);                     // taps commit on press: instant
+                return;
+            }
+            // zoomable board: a press may still become a pinch or a pan, so a tap commits on release
+            if (pressed) { _tapCandidate = !consumed; _tapMoved = false; _tapStart = pos; _lastPos = pos; _tapT = Time.unscaledTime; }
+            else if (down && _tapCandidate)
+            {
+                if (!_tapMoved && (pos - _tapStart).magnitude > DragSlopPx) _tapMoved = true;
+                if (_tapMoved && _stage.Zoom.Zoomed) _stage.Gesture(_lastPos, pos, 1f);
+                _lastPos = pos;
+            }
+            if (released)
+            {
+                if (_tapCandidate && !_tapMoved && Time.unscaledTime - _tapT < 0.5f) TapAtScreen(pos);
+                _tapCandidate = false;
+            }
+        }
+
+        /// <summary>Two fingers down: pinch-zoom about their midpoint and pan with it. A quick two-finger tap resets the zoom. True while a pinch owns the touches.</summary>
+        bool PollPinch()
+        {
+            var ts = Touchscreen.current;
+            if (ts == null) return false;
+            int n = 0; Vector2 a = default, b = default;
+            foreach (var t in ts.touches)
+            {
+                if (!t.press.isPressed) continue;
+                if (n == 0) a = t.position.ReadValue(); else if (n == 1) b = t.position.ReadValue();
+                n++;
+            }
+            if (n >= 2)
+            {
+                float dist = Mathf.Max(1f, (a - b).magnitude); Vector2 mid = (a + b) * 0.5f;
+                if (!_pinchActive) { _pinchActive = true; _pinchStartT = Time.unscaledTime; _pinchTravel = 0f; }
+                else
+                {
+                    _stage.Gesture(_pinchPrevMid, mid, dist / _pinchPrevDist);
+                    _pinchTravel += (mid - _pinchPrevMid).magnitude + Mathf.Abs(dist - _pinchPrevDist);
+                }
+                _pinchPrevDist = dist; _pinchPrevMid = mid;
+                return true;
+            }
+            if (_pinchActive)
+            {
+                if (n == 0)
+                {
+                    _pinchActive = false;
+                    if (Time.unscaledTime - _pinchStartT < 0.25f && _pinchTravel < 20f) _stage.ResetZoom();
+                }
+                return true;                                                   // a leftover finger after the pinch does nothing
+            }
+            return false;
         }
 
         public void TapAtScreen(Vector2 screen)
@@ -294,17 +382,25 @@ namespace Arrows.Game
                 case SessionPhase.SlidingOut:
                     Sound(SoundEvent.Win); Haptics.Perform(HapticKind.Click);
                     EndLevel("won");
+                    RecordStars();
                     break;
                 case SessionPhase.Cleared:
                     _hud.SetProgress(1f);
-                    _hud.ShowCard(true, _session.State.Mistakes == 0 ? "NO MISTAKES" : _session.State.Mistakes + (_session.State.Mistakes == 1 ? " MISTAKE" : " MISTAKES"), "NEXT");
+                    _hud.ShowCard(true, _session.State.Mistakes == 0 ? "NO MISTAKES" : _session.State.Mistakes + (_session.State.Mistakes == 1 ? " MISTAKE" : " MISTAKES"), "NEXT", Stars.For(_session.State.Mistakes), false);
                     break;
                 case SessionPhase.Failed:
                     _view.SetFailed(true);
                     EndLevel("failed");
-                    _hud.ShowCard(false, _session.Level.Name, "AGAIN");
+                    _hud.ShowCard(false, _levels[_levelIndex].Title, "AGAIN", -1, _session.CanRevive);
                     break;
             }
+        }
+
+        // Saves the stars of the level just won. Autoplay (test runs) never touches the player's saved progress.
+        void RecordStars()
+        {
+            if (_auto != null) return;
+            if (_progress.Record(_levelIndex, Stars.For(_session.State.Mistakes))) ProgressStore.Save(_progress);
         }
 
         void OnDestroy() { GameSettings.Changed -= OnSettingsChanged; }

@@ -66,14 +66,17 @@ namespace Arrows.Core.Tests
         [Test]
         public void Colours_are_spread_over_the_palette_not_piled_on_one()
         {
-            var level = LevelLoader.LoadPack(TestData.Levels)[20];            // 23 cables
+            var pack = LevelLoader.LoadPack(TestData.Levels);
+            var level = pack[LevelPick.ClosestToCableCount(pack, 500)];       // the level with the most cables
+            int n = level.Arrows.Length;
+            Assert.GreaterOrEqual(n, 20, "the colour spread needs a big level to mean anything");
             var c = CableColors.Assign(level, 6);
             var counts = new int[6];
             foreach (var v in c) counts[v]++;
             int min = 99, max = 0;
-            foreach (var n in counts) { min = System.Math.Min(min, n); max = System.Math.Max(max, n); }
+            foreach (var count in counts) { min = System.Math.Min(min, count); max = System.Math.Max(max, count); }
             Assert.Greater(min, 0, "every colour is used");
-            Assert.LessOrEqual(max, 2 * 23 / 6 + 1);
+            Assert.LessOrEqual(max, 2 * n / 6 + 1);
         }
 
         [Test]
@@ -89,9 +92,9 @@ namespace Arrows.Core.Tests
         public void The_level_closest_to_a_cable_count_is_found_and_ties_go_to_the_first()
         {
             var pack = LevelLoader.LoadPack(TestData.Levels);
-            Assert.AreEqual(3, LevelPick.ClosestToCableCount(pack, 11), "levels 3 and 7 both have 11 cables");
-            Assert.AreEqual(1, LevelPick.ClosestToCableCount(pack, 6));
-            Assert.AreEqual(29, LevelPick.ClosestToCableCount(pack, 500));
+            Assert.AreEqual(3, LevelPick.ClosestToCableCount(pack, 11), "levels 4 and 5 both have 11 cables, the first wins");
+            Assert.AreEqual(0, LevelPick.ClosestToCableCount(pack, 6), "the smallest levels have 8 cables; level 1 is the first of them");
+            Assert.AreEqual(27, LevelPick.ClosestToCableCount(pack, 500), "levels 28 and 29 both have the most cables (22), the first wins");
         }
 
         static List<(int, int)> Touching(Level level)

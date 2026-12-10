@@ -26,6 +26,15 @@ namespace Arrows.GameEditor
         {
             string dir = Env("ARROWS_CAPTURE_DIR", "Logs/capture");
             Directory.CreateDirectory(dir);
+            if (Env("ARROWS_CAPTURE_MODE", "") == "ui")
+            {
+                int n;
+                try { n = CaptureUi(dir); }
+                finally { BoardStage.ScreenOverride = Vector2Int.zero; }
+                Debug.Log("ARROWS_CAPTURE_DONE files=" + n + " dir=" + dir);
+                if (Application.isBatchMode) EditorApplication.Exit(0);
+                return;
+            }
             var levels = Env("ARROWS_CAPTURE_LEVELS", "pack4,dog").Split(',');
             var res = Env("ARROWS_CAPTURE_RES", "780x1688,1080x2340").Split(',');
             bool sheet = Env("ARROWS_CAPTURE_SHEET", "0") == "1";
@@ -41,6 +50,67 @@ namespace Arrows.GameEditor
             finally { BoardStage.ScreenOverride = Vector2Int.zero; }
             Debug.Log("ARROWS_CAPTURE_DONE files=" + written + " dir=" + dir);
             if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+
+        /// <summary>
+        /// M3 screens (verify round 2): end cards with 3/2/1 stars, failed card with and without revive, level select (fresh / part-cleared) and the menu.
+        /// Env ARROWS_CAPTURE_MODE=ui. 780x1688, Showcase behind the HUD. Files: card-cleared-3/2/1, card-failed-revive, card-failed-norevive,
+        /// levels-fresh, levels-progress, menu.
+        /// </summary>
+        static int CaptureUi(string dir)
+        {
+            const int W = 780, H = 1688;
+            int count = 0;
+            BoardStage.ScreenOverride = new Vector2Int(W, H);
+            void Scene(string name, Action<Hud, Board3DView, GameSession> setup)
+            {
+                var host = new GameObject("CaptureUiHost");
+                try
+                {
+                    BoardStage.ConfigureRenderPipeline();
+                    var stage = BoardStage.Create(host.transform);
+                    var tuning = new MotionTuning();
+                    var entry = LevelCatalog.Resolve("showcase");
+                    var hud = new Hud(host.transform, tuning, "x");
+                    hud.Canvas.renderMode = RenderMode.ScreenSpaceCamera; hud.Canvas.worldCamera = stage.Camera; hud.Canvas.planeDistance = 1f;
+                    var session = new GameSession(entry.Level, tuning);
+                    var view = new Board3DView(stage);
+                    view.SetLevel(entry.Level, session.State.Alive, entry.Colours, tuning);
+                    hud.SetLevel(entry.Title, entry.Subtitle, session.CablesLeft, 3, 3);
+                    view.Tick(0);
+                    setup(hud, view, session);
+                    Save(stage.Camera, W, H, Path.Combine(dir, name + ".png")); count++;
+                    view.Dispose();
+                }
+                finally { UnityEngine.Object.DestroyImmediate(host); }
+            }
+            foreach (int stars in new[] { 3, 2, 1 })
+            {
+                int st = stars;
+                Scene("card-cleared-" + st, (hud, view, s) =>
+                {
+                    view.SetSlideOut(1f);
+                    hud.ShowCard(true, st == 3 ? "NO MISTAKES" : (st == 2 ? "1 MISTAKE" : "2 MISTAKES"), "NEXT", st, false);
+                });
+            }
+            Scene("card-failed-revive", (hud, view, s) => { hud.SetHearts(0, false); hud.ShowCard(false, s.Level.Name, "AGAIN", -1, true); });
+            Scene("card-failed-norevive", (hud, view, s) => { hud.SetHearts(0, false); hud.ShowCard(false, s.Level.Name, "AGAIN", -1, false); });
+            Scene("levels-fresh", (hud, view, s) =>
+            {
+                hud.BindProgress(new PlayerProgress(33)); hud.SetLevelPicker(33, 0); hud.OpenLevels();
+            });
+            Scene("levels-progress", (hud, view, s) =>
+            {
+                var p = new PlayerProgress(33);
+                int[] mixed = { 3, 2, 1, 3, 3, 1, 2, 3, 2 };            // levels 1-9
+                for (int i = 0; i < mixed.Length; i++) p.Record(i, mixed[i]);
+                hud.BindProgress(p); hud.SetLevelPicker(33, 9); hud.OpenLevels();
+            });
+            Scene("menu", (hud, view, s) =>
+            {
+                typeof(Hud).GetMethod("OpenMenu", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(hud, null);
+            });
+            return count;
         }
 
         static string Env(string k, string d) { var v = Environment.GetEnvironmentVariable(k); return string.IsNullOrEmpty(v) ? d : v; }

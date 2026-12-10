@@ -12,10 +12,10 @@ namespace Arrows.Game
         public static Sprite Round { get; private set; }
         public static Sprite HeartFull, HeartCrack, HeartEmpty;
         /// <summary>Procedural line icons (white, tinted by the Image colour): no font glyphs, so they look the same on every device.</summary>
-        public static Sprite IconBack, IconBulb, IconUndo;
+        public static Sprite IconBack, IconBulb, IconUndo, Star;
 
         public static readonly Color ScreenBg = Hex("#15181c"), Inset = Hex("#262c34"), Frame = Hex("#2e353f"), BoardCol = Hex("#222830");
-        public static readonly Color Cream = Hex("#d8d2c4"), Dim = Hex("#8b929b"), Ochre = Hex("#c9a44c"), Terracotta = Hex("#c76a52");
+        public static readonly Color Cream = Hex("#d8d2c4"), Dim = Hex("#8b929b"), Ochre = Hex("#c9a44c"), Terracotta = Hex("#c76a52"), StarEmpty = Hex("#2a3038"), StarLocked = Hex("#1f242a");
 
         public static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
 
@@ -34,6 +34,7 @@ namespace Arrows.Game
                 + Stroke(Seg(u, v, 0.42f, 0.38f, 0.42f, 0.27f), 0.07f) + Stroke(Seg(u, v, 0.58f, 0.38f, 0.58f, 0.27f), 0.07f)
                 + Stroke(Seg(u, v, 0.42f, 0.27f, 0.58f, 0.27f), 0.07f) + Stroke(Seg(u, v, 0.44f, 0.17f, 0.56f, 0.17f), 0.07f));
             IconUndo = MakeIcon(UndoIcon);
+            Star = MakeIcon(StarCoverage);
         }
 
         // ---- icon painting: coverage from signed distance, 2x2 supersampled ----
@@ -46,6 +47,22 @@ namespace Arrows.Game
 
         /// <summary>1 inside a stroke of the given width around a shape whose distance is <paramref name="d"/>, smooth over ~1 texel.</summary>
         static float Stroke(float d, float width) => Mathf.Clamp01((width * 0.5f - d) * 96f + 0.5f);
+
+        /// <summary>A five-point star, point up, centred in the icon square: coverage from the signed distance to its outline.</summary>
+        static float StarCoverage(float u, float v)
+        {
+            const float cx = 0.5f, cy = 0.5f, ro = 0.46f, ri = 0.19f;
+            float minD = 1e9f; bool inside = false;
+            for (int i = 0; i < 10; i++)
+            {
+                float a0 = Mathf.PI * 0.5f + i * Mathf.PI / 5f, a1 = a0 + Mathf.PI / 5f;
+                float r0 = i % 2 == 0 ? ro : ri, r1 = i % 2 == 0 ? ri : ro;
+                float x0 = cx + r0 * Mathf.Cos(a0), y0 = cy + r0 * Mathf.Sin(a0), x1 = cx + r1 * Mathf.Cos(a1), y1 = cy + r1 * Mathf.Sin(a1);
+                minD = Mathf.Min(minD, Seg(u, v, x0, y0, x1, y1));
+                if ((y0 > v) != (y1 > v) && x0 + (v - y0) / (y1 - y0) * (x1 - x0) > u) inside = !inside;     // ray towards +x crosses this edge
+            }
+            return Mathf.Clamp01((inside ? minD : -minD) * 96f + 0.5f);
+        }
 
         static float UndoIcon(float u, float v)
         {

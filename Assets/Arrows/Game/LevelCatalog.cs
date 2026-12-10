@@ -72,6 +72,9 @@ namespace Arrows.Game
             };
         }
 
-        static int[] ShapeColours(Level level) => new[] { Palette.RampBase, Palette.RampBase + 1, Palette.RampBase + 2, Palette.RampBase + 3 };
+        static int[] ShapeColours(Level level) =>
+            level.Name.IndexOf("Heart", StringComparison.OrdinalIgnoreCase) >= 0
+                ? new[] { Palette.HeartBase, Palette.HeartBase + 1, Palette.HeartBase + 2 }
+                : new[] { Palette.RampBase, Palette.RampBase + 1, Palette.RampBase + 2, Palette.RampBase + 3 };
     }
 }

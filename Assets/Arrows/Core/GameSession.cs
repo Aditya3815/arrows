@@ -28,6 +28,8 @@ namespace Arrows.Core
     public sealed class GameSession
     {
         public const int StartingHints = 3;
+        /// <summary>Hearts the player has after a revive (one revive per level attempt).</summary>
+        public const int ReviveHearts = 1;
 
         readonly MotionTuning _tuning;
         ClearanceSchedule _schedule;
@@ -40,6 +42,8 @@ namespace Arrows.Core
         public State State { get; private set; }
         public SessionPhase Phase { get; private set; }
         public int HintsLeft { get; private set; }
+        /// <summary>True once the player has used the revive of this attempt.</summary>
+        public bool Revived { get; private set; }
 
         public GameSession(Level level, MotionTuning tuning)
         {
@@ -56,6 +60,7 @@ namespace Arrows.Core
             _undo.Clear();
             Phase = SessionPhase.Playing;
             HintsLeft = StartingHints;
+            Revived = false;
             _hintId = -1;
             _exitMs = _pauseEndMs = _slideOutEndMs = _failEndMs = 0;
         }
@@ -167,6 +172,24 @@ namespace Arrows.Core
             _schedule = new ClearanceSchedule(_tuning);       // every earlier slide is over, so no plan has to be remembered
             _hintId = -1;
             return restored;
+        }
+
+        /// <summary>A failed level can be revived once per attempt (the game asks for a rewarded ad first). Not while the fail animation still runs.</summary>
+        public bool CanRevive => Phase == SessionPhase.Failed && !Revived;
+
+        /// <summary>
+        /// Continues a failed level with <see cref="ReviveHearts"/> heart(s): the cables left stay where they are, moves and mistakes keep counting
+        /// (so the stars stay low). False, and nothing changed, when <see cref="CanRevive"/> is false.
+        /// </summary>
+        public bool Revive()
+        {
+            if (!CanRevive) return false;
+            Revived = true;
+            State = new State(Level, State.Geo, State.Owner, (bool[])State.Alive.Clone(), ReviveHearts, GameStatus.Playing, null, State.Mistakes, State.Moves);
+            Phase = SessionPhase.Playing;
+            _bumpEnd.Clear();
+            _hintId = -1;
+            return true;
         }
 
         /// <summary>The cable to highlight right now, or -1.</summary>
