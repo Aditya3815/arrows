@@ -1,0 +1,71 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Arrows.Core.Tests
+{
+    public class LevelLoaderTests
+    {
+        [Test]
+        public void Pack_loads_30_levels()
+        {
+            Assert.AreEqual(30, LevelLoader.LoadPack(TestData.Levels).Length);
+        }
+
+        [Test]
+        public void First_level_has_expected_header_and_first_arrow()
+        {
+            var level = LevelLoader.LoadPack(TestData.Levels)[0];
+            Assert.AreEqual("Level 1", level.Name);
+            Assert.AreEqual(5, level.W);
+            Assert.AreEqual(6, level.H);
+            Assert.AreEqual(3, level.Hearts);
+            var a = level.Arrows[0];
+            Assert.AreEqual(0, a.Id);
+            Assert.AreEqual(Dir.U, a.Dir);
+            CollectionAssert.AreEqual(new[] { new Cell(0, 2), new Cell(0, 1) }, a.Cells);
+        }
+
+        [Test]
+        public void Shape_pack_has_Heart_and_Dog_and_Dog_has_35_arrows()
+        {
+            var levels = LevelLoader.LoadPack(TestData.LevelsShape);
+            CollectionAssert.AreEqual(new[] { "Heart", "Dog" }, levels.Select(l => l.Name).ToArray());
+            Assert.AreEqual(35, levels.Single(l => l.Name == "Dog").Arrows.Length);
+        }
+
+        [Test]
+        public void Fixture_levels_count_is_32()
+        {
+            Assert.AreEqual(32, LevelLoader.LoadFixtureLevels(TestData.Fixtures).Length);
+        }
+
+        [Test]
+        public void Fixture_mirror_is_read_as_one_character()
+        {
+            var mirrors = LevelLoader.LoadFixtureLevels(TestData.Fixtures).SelectMany(l => l.Mirrors).ToArray();
+            Assert.IsNotEmpty(mirrors);
+            Assert.IsTrue(mirrors.All(m => m.T == '/' || m.T == '\\'));
+            Assert.IsTrue(mirrors.Any(m => m.X == 4 && m.Y == 3 && m.T == '/'));
+        }
+
+        [Test]
+        public void Missing_hearts_defaults_to_3_and_backslash_mirror_loads()
+        {
+            const string json = "{\"levels\":[{\"name\":\"m\",\"W\":3,\"H\":1," +
+                                "\"arrows\":[{\"id\":0,\"cells\":[[0,0]],\"dir\":\"R\"}]," +
+                                "\"mirrors\":[{\"x\":2,\"y\":0,\"t\":\"\\\\\"}]}]}";
+            var level = LevelLoader.LoadFixtureLevels(json)[0];
+            Assert.AreEqual(3, level.Hearts);
+            Assert.AreEqual('\\', level.Mirrors[0].T);
+        }
+
+        [Test]
+        public void Unknown_direction_throws_instead_of_loading_silently()
+        {
+            const string json = "{\"levels\":[{\"name\":\"bad\",\"W\":3,\"H\":1,\"hearts\":3," +
+                                "\"arrows\":[{\"id\":0,\"cells\":[[0,0]],\"dir\":\"X\"}],\"mirrors\":[]}]}";
+            Assert.Throws<FormatException>(() => LevelLoader.LoadFixtureLevels(json));
+        }
+    }
+}
