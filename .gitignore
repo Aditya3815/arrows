@@ -42,3 +42,4 @@ Thumbs.db
 # Generated captures (kept out of git: bulky, reproducible with Tools/capture.ps1)
 Docs/img/capture/bump_*/
 Docs/img/capture/*_1080x2340_*
+Tools/compare/__pycache__/

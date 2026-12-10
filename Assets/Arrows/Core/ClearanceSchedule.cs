@@ -100,7 +100,7 @@ namespace Arrows.Core
         /// the head's centre and the cable ahead may still have its tail centre right on that edge, so the tip has to stay one radius short of it.
         /// Checked at 1 ms steps by NoCableThroughBodyTests.
         /// </summary>
-        public const double HeadMargin = CableGeometry.HeadLength + CableGeometry.Radius;
+        public static double HeadMargin(Level level) => CableGeometry.HeadLength(level) + CableGeometry.Radius(level);
 
         readonly MotionTuning _tuning;
         readonly Dictionary<Cell, double> _release = new Dictionary<Cell, double>();
@@ -125,6 +125,7 @@ namespace Arrows.Core
             int len = arrow.Cells.Length;
             double accel = _tuning.AccelCellsPerSec2, vmax = _tuning.MaxSpeedCellsPerSec;
             double travel = trace.Length - len;
+            double margin = HeadMargin(level);
             double startMs = tapMs + _tuning.LiftMs;
 
             var pieces = new List<SlidePlan.Piece>();
@@ -135,7 +136,7 @@ namespace Arrows.Core
             for (int p = len; p < trace.Length; p++)
             {
                 if (!_release.TryGetValue(trace[p], out double releaseMs)) continue;
-                double limit = p - len + 0.5 - HeadMargin;
+                double limit = p - len + 0.5 - margin;
                 Advance(pieces, ref t, ref s, ref v, limit, accel, vmax);
                 double release = releaseMs / 1000.0;
                 if (t < release)

@@ -80,7 +80,7 @@ namespace Arrows.Core.Tests
             var a = schedule.Start(level, level.Arrows[1], 0);
             // A (body 2) may enter (2,1), its trace index 3, only once advance > 3 - 2 + 0.5 = 1.5, and its head tip needs HeadMargin more room,
             // so it holds at 1.5 - HeadMargin. Alone it would get there a little later than that.
-            double hold = 1.5 - ClearanceSchedule.HeadMargin;
+            double hold = 1.5 - ClearanceSchedule.HeadMargin(level);
             double reach = 80 + 1000 * Math.Sqrt(2 * hold / 80);
             Assert.AreEqual(hold, a.AdvanceAt(reach + 0.5), 1e-9, "stopped short of the cell's edge, tip clear of the crossing tube");
             Assert.AreEqual(hold, a.AdvanceAt(300), 1e-9, "still holding");

@@ -1,3 +1,4 @@
+using Arrows.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -10,7 +11,6 @@ namespace Arrows.Game
     /// </summary>
     public sealed class BoardStage
     {
-        public const float RingWidth = 0.55f;                 // bezel ring around the play area, in cells
         public static readonly Color ScreenBackground = HexColor("#15181c");
 
         public Camera Camera { get; private set; }
@@ -85,20 +85,26 @@ namespace Arrows.Game
             _backdrop = go.transform;
         }
 
-        /// <summary>Fits a board of w x h cells: plate about 90 % of the screen width, a little above the screen's middle (room for the HUD).</summary>
+        /// <summary>The square plate's side in cells for a grid of w x h cells (the grid fills 646 of the plate's 700 reference px, centred).</summary>
+        public static float PlateCells(int w, int h) => CableGeometry.PlatePx / CableGeometry.GridPx * Mathf.Max(w, h);
+
+        /// <summary>
+        /// Fits a board of w x h cells: the plate is a square 700 / 780 of the screen width (reference mockups), its centre 0.515 of the screen height
+        /// from the bottom (room for the HUD). A wide grid such as the Dog sits centred inside the square plate.
+        /// </summary>
         public void Fit(int w, int h)
         {
             _w = w; _h = h; _screenW = ScreenW; _screenH = ScreenH;
-            float plateW = w + 2f * RingWidth, plateH = h + 2f * RingWidth;
-            float upp = plateW / (0.90f * _screenW);                                  // world units per pixel
-            float uppH = plateH / (0.56f * _screenH);
+            float plate = PlateCells(w, h);
+            float upp = plate / (CableGeometry.PlatePx / CableGeometry.ReferenceWidthPx * _screenW);       // world units per pixel
+            float uppH = plate / (0.56f * _screenH);
             if (uppH > upp) upp = uppH;
             Camera.orthographicSize = upp * _screenH * 0.5f;
             float cx = (w - 1) * 0.5f, cz = -(h - 1) * 0.5f;
-            const float centreFromBottom = 0.515f;
+            const float centreFromBottom = 0.5154f;
             Camera.transform.position = new Vector3(cx, 20f, cz - (centreFromBottom - 0.5f) * 2f * Camera.orthographicSize);
             _baseX = cx;
-            _slideTravel = 0.5f * plateW + Camera.orthographicSize * Camera.aspect + 0.5f;   // enough to carry the whole plate off screen
+            _slideTravel = 0.5f * plate + Camera.orthographicSize * Camera.aspect + 0.5f;   // enough to carry the whole plate off screen
             if (_backdrop != null)
             {
                 float halfW = Camera.orthographicSize * Mathf.Max(Camera.aspect, 1f) + 2f;

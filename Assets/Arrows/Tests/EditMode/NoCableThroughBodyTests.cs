@@ -14,8 +14,6 @@ namespace Arrows.Core.Tests
     public class NoCableThroughBodyTests
     {
         const double SampleMs = 1.0;
-        static readonly float MinDist = 2f * CableGeometry.Radius * 0.95f;        // body against body
-        static readonly float MinTipDist = CableGeometry.Radius * 0.95f;           // a head's tip against the other cable's body
 
         static IEnumerable<TestCaseData> Cases()
         {
@@ -38,6 +36,9 @@ namespace Arrows.Core.Tests
         public void NoCableThroughBody(Level level, int seed)
         {
             var tun = new MotionTuning();
+            float MinDist = 2f * CableGeometry.Radius(level) * 0.95f;         // body against body
+            float MinTipDist = CableGeometry.Radius(level) * 0.95f;           // a head's tip against the other cable's body
+            float headLen = CableGeometry.HeadLength(level);
             var session = new GameSession(level, tun);
             var rng = new System.Random(seed * 7919 + level.Arrows.Length);
             var slides = new Dictionary<int, Ev>();
@@ -61,7 +62,7 @@ namespace Arrows.Core.Tests
             }
 
             var statics = new PointF[level.Arrows.Length][];
-            for (int i = 0; i < statics.Length; i++) statics[i] = Polyline(level.Arrows[i], Motion.PosesAt(Array.ConvertAll(level.Arrows[i].Cells, c => c), level.Arrows[i].Cells.Length, 0f));
+            for (int i = 0; i < statics.Length; i++) statics[i] = Polyline(level.Arrows[i], headLen, Motion.PosesAt(Array.ConvertAll(level.Arrows[i].Cells, c => c), level.Arrows[i].Cells.Length, 0f));
 
             var drawn = new PointF[level.Arrows.Length][];
             for (double t = 0; t <= last + 1; t += SampleMs)
@@ -75,7 +76,7 @@ namespace Arrows.Core.Tests
                     {
                         if (t < s.Tap) drawn[i] = statics[i];
                         else if (t >= s.Plan.FinishMs) drawn[i] = null;
-                        else { drawn[i] = Polyline(arrow, Motion.PosesAt(s.Plan.Trace, arrow.Cells.Length, (float)s.Plan.AdvanceAt(t))); moving.Add(i); }
+                        else { drawn[i] = Polyline(arrow, headLen, Motion.PosesAt(s.Plan.Trace, arrow.Cells.Length, (float)s.Plan.AdvanceAt(t))); moving.Add(i); }
                         continue;
                     }
                     drawn[i] = statics[i];
@@ -83,7 +84,7 @@ namespace Arrows.Core.Tests
                         if (b.Id == i && t >= b.Tap && t < b.Tap + b.TotalMs)
                         {
                             float adv = BumpMotion.Advance(tun, b.Gap, (float)(t - b.Tap));
-                            drawn[i] = Polyline(arrow, Motion.PosesAt(b.BumpTrace, arrow.Cells.Length, adv)); moving.Add(i);
+                            drawn[i] = Polyline(arrow, headLen, Motion.PosesAt(b.BumpTrace, arrow.Cells.Length, adv)); moving.Add(i);
                         }
                 }
                 foreach (int a in moving)
@@ -113,7 +114,7 @@ namespace Arrows.Core.Tests
         struct PointF { public float X, Y; public PointF(float x, float y) { X = x; Y = y; } }
 
         // Body centre-line tail -> head, plus the head tip as a straight extension along the last segment.
-        static PointF[] Polyline(Arrow arrow, SegmentPose[] poses)
+        static PointF[] Polyline(Arrow arrow, float headLen, SegmentPose[] poses)
         {
             int n = poses.Length;
             var pts = new PointF[n + 1];
@@ -123,7 +124,7 @@ namespace Arrows.Core.Tests
             else { dx = Dx(arrow.Dir); dy = Dy(arrow.Dir); }
             float len = (float)Math.Sqrt(dx * dx + dy * dy);
             if (len < 1e-4f) { dx = Dx(arrow.Dir); dy = Dy(arrow.Dir); len = 1f; }
-            pts[n] = new PointF(poses[n - 1].X + dx / len * CableGeometry.HeadLength, poses[n - 1].Y + dy / len * CableGeometry.HeadLength);
+            pts[n] = new PointF(poses[n - 1].X + dx / len * headLen, poses[n - 1].Y + dy / len * headLen);
             return pts;
         }
 
