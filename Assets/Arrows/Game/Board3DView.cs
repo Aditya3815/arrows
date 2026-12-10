@@ -105,7 +105,7 @@ namespace Arrows.Game
             var cables = new Cable[level.Arrows.Length];
             for (int i = 0; i < cables.Length; i++)
             {
-                var c = NewCable(level.Arrows[i], Palette.Cables[colorIndex[i] % Palette.Cables.Length].Hex, BoardDecor.NoSlot);
+                var c = NewCable(level.Arrows[i], Palette.Colour(colorIndex[i]), BoardDecor.NoSlot);
                 c.Alive = alive[i];
                 cables[i] = c;
                 Build(c, 0f, 0f);

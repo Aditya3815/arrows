@@ -11,7 +11,7 @@ namespace Arrows.Game
         public string Key;
         public int Number;                 // 1-based position in the play-list
         public Level Level;
-        public int[] Colours;              // per cable: index into Palette.Cables
+        public int[] Colours;              // per cable: index, see Palette.Colour
         public string Title, Subtitle;     // Subtitle is the part before "N CABLES LEFT" ("" for plain levels, "DOG" for shape levels)
         public string NextLabel = "NEXT";
         public bool Shape;
@@ -72,6 +72,6 @@ namespace Arrows.Game
             };
         }
 
-        static int[] ShapeColours(Level level) => new[] { 1, 2, 4 };
+        static int[] ShapeColours(Level level) => new[] { Palette.RampBase, Palette.RampBase + 1, Palette.RampBase + 2, Palette.RampBase + 3 };
     }
 }

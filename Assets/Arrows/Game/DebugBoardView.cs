@@ -99,7 +99,7 @@ namespace Arrows.Game
                     shx = cb.ShudderDir.x * sh; shz = cb.ShudderDir.z * sh;
                     if (since >= _tuning.BlockerShudderMs) cb.ShudderStart = -1;
                 }
-                var colour = Col(Palette.Cables[cb.Colour % Palette.Cables.Length].Hex);
+                var colour = Col(Palette.Colour(cb.Colour));
                 if (_failed) colour *= 0.55f;
                 if (i == _hint) { colour *= 1.3f; lift = 0.0f; }
                 int len = cb.Arrow.Cells.Length;

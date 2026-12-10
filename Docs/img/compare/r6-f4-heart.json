@@ -1,0 +1,170 @@
+{
+ "capture": "Docs/img/capture-f4/heart_780x1688_idle.png",
+ "reference": "heart",
+ "ours": {
+  "path": "Docs/img/capture-f4/heart_780x1688_idle.png",
+  "norm_height": 1688,
+  "bg": [
+   21,
+   24,
+   28
+  ],
+  "plate": [
+   40,
+   468,
+   739,
+   1167
+  ],
+  "surface": [
+   34,
+   40,
+   48
+  ],
+  "plate_w": 700,
+  "plate_h": 700,
+  "rim": 11.0,
+  "screw_d": 16.0,
+  "cable_d": 25.0,
+  "head_l": 33.0,
+  "head_w": 28.0,
+  "heads": 19,
+  "bar": [
+   170,
+   1254,
+   609,
+   1263
+  ],
+  "bottom": [
+   [
+    40,
+    1500,
+    376,
+    1607
+   ],
+   [
+    402,
+    1500,
+    739,
+    1607
+   ]
+  ],
+  "top": [
+   [
+    40,
+    112,
+    211,
+    199
+   ],
+   [
+    653,
+    112,
+    739,
+    199
+   ]
+  ]
+ },
+ "rows": [
+  {
+   "item": "plate rect",
+   "target": "[40, 468, 739, 1168] +-3",
+   "measured": [
+    40,
+    468,
+    739,
+    1167
+   ],
+   "status": "PASS"
+  },
+  {
+   "item": "plate square",
+   "target": "w == h (+-3)",
+   "measured": "700x700",
+   "status": "PASS"
+  },
+  {
+   "item": "rim px",
+   "target": "11 +-3",
+   "measured": 11.0,
+   "status": "PASS"
+  },
+  {
+   "item": "screw diameter px",
+   "target": "16 +-3",
+   "measured": 16.0,
+   "status": "PASS"
+  },
+  {
+   "item": "cable diameter px",
+   "target": "24.0 +-10% (cell 49.7 px)",
+   "measured": 25.0,
+   "status": "PASS"
+  },
+  {
+   "item": "head width / cable d",
+   "target": "1.00-1.30",
+   "measured": 1.12,
+   "status": "PASS"
+  },
+  {
+   "item": "head length / cable d",
+   "target": "1.15-1.60",
+   "measured": 1.32,
+   "status": "PASS"
+  },
+  {
+   "item": "progress bar rect",
+   "target": "[169, 1224, 609, 1231] +-3",
+   "measured": [
+    170,
+    1254,
+    609,
+    1263
+   ],
+   "status": "FAIL"
+  },
+  {
+   "item": "bottom button 1",
+   "target": "[40, 1500, 377, 1607] +-6",
+   "measured": [
+    40,
+    1500,
+    376,
+    1607
+   ],
+   "status": "PASS"
+  },
+  {
+   "item": "bottom button 2",
+   "target": "[401, 1500, 740, 1607] +-6",
+   "measured": [
+    402,
+    1500,
+    739,
+    1607
+   ],
+   "status": "PASS"
+  },
+  {
+   "item": "top button 1",
+   "target": "[40, 112, 127, 199] +-6",
+   "measured": [
+    40,
+    112,
+    211,
+    199
+   ],
+   "status": "FAIL"
+  },
+  {
+   "item": "top button 2",
+   "target": "[653, 112, 740, 199] +-6",
+   "measured": [
+    653,
+    112,
+    739,
+    199
+   ],
+   "status": "PASS"
+  }
+ ]
+}

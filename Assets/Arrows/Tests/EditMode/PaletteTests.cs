@@ -70,13 +70,11 @@ namespace Arrows.Core.Tests
             }
         }
 
-        // Reminder for the separate shape-ramp fix. Palette.ShapeRamp does not exist yet, so this looks it up by reflection
-        // (string[] of hex, or NamedColor[]) and fails with a clear message once someone removes [Ignore] before adding it.
-        [Test, Ignore("ramp fix baaki")]
+        [Test]
         public void Adjacent_shape_ramp_steps_have_at_least_1_3_to_1_contrast()
         {
             var field = typeof(Palette).GetField("ShapeRamp");
-            Assert.NotNull(field, "Palette.ShapeRamp does not exist yet: add the ramp, then remove [Ignore]");
+            Assert.NotNull(field, "Palette.ShapeRamp is missing");
             var raw = field.GetValue(null);
             var hexes = new System.Collections.Generic.List<string>();
             if (raw is string[] strings) hexes.AddRange(strings);
@@ -88,6 +86,39 @@ namespace Arrows.Core.Tests
                 double ratio = Wcag.Ratio(hexes[i - 1], hexes[i]);
                 Assert.GreaterOrEqual(ratio, 1.3, "steps " + (i - 1) + "->" + i + " (" + hexes[i - 1] + ", " + hexes[i] + ") are only " + ratio.ToString("F2") + ":1");
             }
+        }
+
+        [Test]
+        public void Every_shape_ramp_step_has_at_least_3_to_1_contrast_against_the_board()
+        {
+            Assert.GreaterOrEqual(Palette.ShapeRamp.Length, 3);
+            Assert.LessOrEqual(Palette.ShapeRamp.Length, 4);
+            foreach (var hex in Palette.ShapeRamp)
+            {
+                double ratio = Wcag.Ratio(hex, Palette.Board);
+                Assert.GreaterOrEqual(ratio, 3.0, hex + " on board is only " + ratio.ToString("F2") + ":1");
+            }
+        }
+
+        [Test]
+        public void The_shape_ramp_is_one_hue()
+        {
+            foreach (var hex in Palette.ShapeRamp)
+            {
+                var (r, g, b) = Wcag.Parse(hex);
+                double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+                double h = max == r ? 60 * (((g - b) / (max - min)) % 6) : max == g ? 60 * ((b - r) / (max - min) + 2) : 60 * ((r - g) / (max - min) + 4);
+                if (h < 0) h += 360;
+                Assert.That(h, Is.InRange(36.0, 48.0), hex + " hue " + h.ToString("F0"));
+            }
+        }
+
+        [Test]
+        public void Colour_indices_resolve_to_cables_then_the_ramp()
+        {
+            Assert.AreEqual(Palette.Teal, Palette.Colour(0));
+            Assert.AreEqual(Palette.ShapeRamp[0], Palette.Colour(Palette.RampBase));
+            Assert.AreEqual(Palette.ShapeRamp[3], Palette.Colour(Palette.RampBase + 3));
         }
     }
 }

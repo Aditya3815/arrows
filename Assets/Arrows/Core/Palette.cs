@@ -11,7 +11,8 @@ namespace Arrows.Core
     /// <summary>
     /// Matte-hardware palette as hex strings (Core has no UnityEngine, so no Color). Views convert to their own colour type.
     /// Contrast against the board is enforced by PaletteTests (>= 3:1 for every cable colour).
-    /// The cable-colour shape ramp is NOT here yet; it comes with a separate fix.
+    /// Shape levels (Dog, Heart) use <see cref="ShapeRamp"/>, one ochre hue in four tones (adjacent steps >= 1.3:1, each >= 3:1 against the board).
+    /// A colour index is 0..5 into <see cref="Cables"/>, then 6..9 into <see cref="ShapeRamp"/>; <see cref="Colour"/> resolves either.
     /// </summary>
     public static class Palette
     {
@@ -23,6 +24,14 @@ namespace Arrows.Core
         public const string SlateBlue = "#7189ae";
         public const string Terracotta = "#c76a52";
         public const string Metal = "#a1a7af";
+
+        /// <summary>Tonal ochre ramp, light to dark. Measured: adjacent 1.37 / 1.36 / 1.38 : 1, darkest 3.58 : 1 on the board.</summary>
+        public static readonly string[] ShapeRamp = { "#ebc875", "#caab65", "#ac9256", "#907a48" };
+
+        /// <summary>First colour index that refers to the ramp.</summary>
+        public const int RampBase = 6;
+
+        public static string Colour(int index) => index < RampBase ? Cables[index % Cables.Length].Hex : ShapeRamp[(index - RampBase) % ShapeRamp.Length];
 
         public static readonly NamedColor[] Cables =
         {

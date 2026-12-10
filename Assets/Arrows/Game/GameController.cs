@@ -15,7 +15,7 @@ namespace Arrows.Game
     {
         // standard levels use these palette entries (metal is the tip colour, so it is not a cable colour); shape levels a warm subset
         static readonly int[] StandardColours = { 0, 1, 2, 3, 4 };
-        static readonly int[] ShapeColours = { 1, 2, 4 };
+        static readonly int[] ShapeColours = { Palette.RampBase, Palette.RampBase + 1, Palette.RampBase + 2, Palette.RampBase + 3 };
         const float PickRadius = 0.85f;
 
         MotionTuning _tuning = new MotionTuning();
