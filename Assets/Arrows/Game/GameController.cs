@@ -210,15 +210,80 @@ namespace Arrows.Game
             if (_perf != null) { _perf.Extra = "view " + _view.Name + "  moving " + _view.MovingCount; _perf.EndFrame(); }
         }
 
+        // ---- pointer: taps, and on zoomable boards (small cells such as the Dog) pinch-zoom, one-finger pan and two-finger-tap reset
+        bool _tapCandidate, _tapMoved, _pinchActive;
+        Vector2 _tapStart, _lastPos, _pinchPrevMid;
+        float _tapT, _pinchPrevDist, _pinchStartT, _pinchTravel;
+        float DragSlopPx => Mathf.Max(12f, 12f * (Screen.dpi > 1f ? Screen.dpi / 160f : 1f));
+
         void PollPointer()
         {
+            if (_stage.ZoomEnabled)
+            {
+                var mouse = Mouse.current;
+                if (mouse != null) { float wheel = mouse.scroll.ReadValue().y; if (Mathf.Abs(wheel) > 0.01f) { var mp = mouse.position.ReadValue(); _stage.Gesture(mp, mp, Mathf.Pow(1.1f, wheel / 120f)); } }
+                if (PollPinch()) { _tapCandidate = false; return; }
+            }
             var ptr = Pointer.current;
             if (ptr == null) return;
             bool pressed = ptr.press.wasPressedThisFrame, released = ptr.press.wasReleasedThisFrame, down = ptr.press.isPressed;
             if (!pressed && !released && !down) return;
             Vector2 pos = ptr.position.ReadValue();
             bool consumed = _hud.Pointer(pos, pressed, released, down);
-            if (pressed && !consumed) TapAtScreen(pos);
+            if (!_stage.ZoomEnabled)
+            {
+                if (pressed && !consumed) TapAtScreen(pos);                     // taps commit on press: instant
+                return;
+            }
+            // zoomable board: a press may still become a pinch or a pan, so a tap commits on release
+            if (pressed) { _tapCandidate = !consumed; _tapMoved = false; _tapStart = pos; _lastPos = pos; _tapT = Time.unscaledTime; }
+            else if (down && _tapCandidate)
+            {
+                if (!_tapMoved && (pos - _tapStart).magnitude > DragSlopPx) _tapMoved = true;
+                if (_tapMoved && _stage.Zoom.Zoomed) _stage.Gesture(_lastPos, pos, 1f);
+                _lastPos = pos;
+            }
+            if (released)
+            {
+                if (_tapCandidate && !_tapMoved && Time.unscaledTime - _tapT < 0.5f) TapAtScreen(pos);
+                _tapCandidate = false;
+            }
+        }
+
+        /// <summary>Two fingers down: pinch-zoom about their midpoint and pan with it. A quick two-finger tap resets the zoom. True while a pinch owns the touches.</summary>
+        bool PollPinch()
+        {
+            var ts = Touchscreen.current;
+            if (ts == null) return false;
+            int n = 0; Vector2 a = default, b = default;
+            foreach (var t in ts.touches)
+            {
+                if (!t.press.isPressed) continue;
+                if (n == 0) a = t.position.ReadValue(); else if (n == 1) b = t.position.ReadValue();
+                n++;
+            }
+            if (n >= 2)
+            {
+                float dist = Mathf.Max(1f, (a - b).magnitude); Vector2 mid = (a + b) * 0.5f;
+                if (!_pinchActive) { _pinchActive = true; _pinchStartT = Time.unscaledTime; _pinchTravel = 0f; }
+                else
+                {
+                    _stage.Gesture(_pinchPrevMid, mid, dist / _pinchPrevDist);
+                    _pinchTravel += (mid - _pinchPrevMid).magnitude + Mathf.Abs(dist - _pinchPrevDist);
+                }
+                _pinchPrevDist = dist; _pinchPrevMid = mid;
+                return true;
+            }
+            if (_pinchActive)
+            {
+                if (n == 0)
+                {
+                    _pinchActive = false;
+                    if (Time.unscaledTime - _pinchStartT < 0.25f && _pinchTravel < 20f) _stage.ResetZoom();
+                }
+                return true;                                                   // a leftover finger after the pinch does nothing
+            }
+            return false;
         }
 
         public void TapAtScreen(Vector2 screen)

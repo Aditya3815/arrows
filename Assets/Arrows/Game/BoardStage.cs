@@ -22,8 +22,12 @@ namespace Arrows.Game
         static int ScreenW => ScreenOverride.x > 0 ? ScreenOverride.x : Screen.width;
         static int ScreenH => ScreenOverride.y > 0 ? ScreenOverride.y : Screen.height;
 
+        /// <summary>Pinch-zoom / pan state (only used when <see cref="ZoomEnabled"/>: small cells such as the Dog).</summary>
+        public readonly ZoomPan Zoom = new ZoomPan();
+        public bool ZoomEnabled { get; private set; }
+
         int _w = 1, _h = 1, _screenW, _screenH;
-        float _baseX, _slideTravel;
+        float _baseX, _slideTravel, _slideOffset, _baseOrtho;
         Transform _backdrop;
 
         public static BoardStage Create(Transform parent)
@@ -42,6 +46,11 @@ namespace Arrows.Game
             s.Camera.clearFlags = CameraClearFlags.SolidColor;
             s.Camera.backgroundColor = ScreenBackground;
             s.Camera.allowMSAA = true;
+            // Camera-clear hypothesis (F11): make the URP camera data explicit so the base camera clears colour and depth every frame.
+            var data = camGo.GetComponent<UniversalAdditionalCameraData>();
+            if (data == null) data = camGo.AddComponent<UniversalAdditionalCameraData>();
+            data.renderType = CameraRenderType.Base;
+            data.renderPostProcessing = false;
             camGo.AddComponent<AudioListener>();
 
             // One directional light from the upper left of the screen: it travels toward the lower right (+x, world -z) and down.
@@ -99,11 +108,19 @@ namespace Arrows.Game
             float upp = plate / (CableGeometry.PlatePx / CableGeometry.ReferenceWidthPx * _screenW);       // world units per pixel
             float uppH = plate / (0.56f * _screenH);
             if (uppH > upp) upp = uppH;
-            Camera.orthographicSize = upp * _screenH * 0.5f;
+            _baseOrtho = upp * _screenH * 0.5f;
+            Camera.orthographicSize = _baseOrtho;
             float cx = (w - 1) * 0.5f, cz = -(h - 1) * 0.5f;
             const float centreFromBottom = 0.5154f;
-            Camera.transform.position = new Vector3(cx, 20f, cz - (centreFromBottom - 0.5f) * 2f * Camera.orthographicSize);
+            float camZ = cz - (centreFromBottom - 0.5f) * 2f * Camera.orthographicSize;
+            Camera.transform.position = new Vector3(cx, 20f, camZ);
             _baseX = cx;
+            float half = 0.5f * plate;                                   // the plate's rectangle: the zoomed view must stay inside it
+            Zoom.SetBase(cx, camZ, _baseOrtho * Camera.aspect, _baseOrtho, cx - half, cx + half, cz - half, cz + half);
+            float dpi = Screen.dpi > 1f ? Screen.dpi : 160f;
+            float cellDp = _screenH / (2f * _baseOrtho) * 160f / dpi;     // one cell on screen, in dp
+            ZoomEnabled = ZoomPan.Wanted(cellDp);
+            ApplyCamera();
             _slideTravel = 0.5f * plate + Camera.orthographicSize * Camera.aspect + 0.5f;   // enough to carry the whole plate off screen
             if (_backdrop != null)
             {
@@ -117,10 +134,35 @@ namespace Arrows.Game
         public void SetSlideOut(float progress)
         {
             float p = Mathf.Clamp01(progress);
+            _slideOffset = _slideTravel * p * p * p;
+            ApplyCamera();
+        }
+
+        /// <summary>Puts the camera where zoom, pan and the win slide-out say.</summary>
+        void ApplyCamera()
+        {
+            Camera.orthographicSize = _baseOrtho / Zoom.Zoom;
             var pos = Camera.transform.position;
-            pos.x = _baseX + _slideTravel * p * p * p;
+            pos.x = Zoom.CentreX + _slideOffset; pos.z = Zoom.CentreZ;
             Camera.transform.position = pos;
         }
+
+        /// <summary>
+        /// One zoom / pan step of a gesture: the world point under <paramref name="prevMid"/> is zoomed about by <paramref name="scale"/>, then
+        /// moved so that it ends up under <paramref name="mid"/> (a pinch with scale != 1, a one-finger drag with scale == 1).
+        /// </summary>
+        public void Gesture(Vector2 prevMid, Vector2 mid, float scale)
+        {
+            if (!ZoomEnabled) return;
+            ScreenToBoard(prevMid, out var f);
+            float fx = f.x, fz = -f.y;
+            if (Mathf.Abs(scale - 1f) > 1e-4f) { Zoom.ZoomAbout(Zoom.Zoom * scale, fx, fz); ApplyCamera(); }
+            ScreenToBoard(mid, out var g);
+            Zoom.PanBy(fx - g.x, fz + g.y);
+            ApplyCamera();
+        }
+
+        public void ResetZoom() { Zoom.Reset(); ApplyCamera(); }
 
         /// <summary>Call every frame: refits after a rotation / window change.</summary>
         public void Refit() { if (ScreenW != _screenW || ScreenH != _screenH) Fit(_w, _h); }

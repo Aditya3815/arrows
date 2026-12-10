@@ -16,13 +16,13 @@ namespace Arrows.Core.Tests
             Assert.AreEqual(80f, t.AccelCellsPerSec2);
             Assert.AreEqual(20f, t.MaxSpeedCellsPerSec);
             Assert.AreEqual(8f, t.BlockedSpeedCapCellsPerSec);
-            Assert.AreEqual(0.05f, t.ContactCompressCells);
-            Assert.AreEqual(30f, t.ContactCompressMs);
+            Assert.AreEqual(0.12f, t.ContactCompressCells);
+            Assert.AreEqual(50f, t.ContactCompressMs);
             Assert.AreEqual(38f, t.RecoilOmegaRadPerSec);
             Assert.AreEqual(0.35f, t.RecoilZeta);
             Assert.AreEqual(12f, t.RecoilDelayMsPerCell);
             Assert.AreEqual(0.35f, t.RecoilDecayPerCell);
-            Assert.AreEqual(0.03f, t.BlockerShudderCells);
+            Assert.AreEqual(0.08f, t.BlockerShudderCells);
             Assert.AreEqual(90f, t.BlockerShudderMs);
             Assert.AreEqual(800f, t.HintMs);
             Assert.AreEqual(400f, t.WinPauseMs);

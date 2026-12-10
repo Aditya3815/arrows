@@ -128,6 +128,17 @@ namespace Arrows.Core.Tests
             Assert.AreNotEqual(0f, BumpMotion.ShudderFor(T, 20f, false));
         }
 
+        [Test]
+        public void Blocked_feedback_is_big_enough_to_see_on_the_smallest_board()
+        {
+            // M2 captures showed no visible recoil or shudder: 0.05 / 0.03 cell is ~2 px on the Dog. Head swing >= 0.06 cell, shudder >= 0.03 cell.
+            float head = 0, shud = 0;
+            for (float t = 0; t <= 400f; t += 0.5f) head = System.Math.Max(head, System.Math.Abs(BumpMotion.SegmentOffset(T, 0, t, false)));
+            for (float t = 0; t <= T.BlockerShudderMs; t += 0.5f) shud = System.Math.Max(shud, System.Math.Abs(BumpMotion.Shudder(T, t)));
+            Assert.GreaterOrEqual(head, 0.06f, "head swing in cells");
+            Assert.GreaterOrEqual(shud, 0.03f, "shudder peak in cells");
+        }
+
         float Peak(int j)
         {
             float peak = 0;

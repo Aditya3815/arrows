@@ -27,10 +27,10 @@ namespace Arrows.Core
         public float SlideDurationMs = 180f;
 
         // --- blocked tap: contact, recoil wave, shudder ---
-        /// <summary>Guess: how far the head squashes on contact.</summary>
-        public float ContactCompressCells = 0.05f;
+        /// <summary>Guess: how far the head squashes on contact. Raised from 0.05 (invisible on the emulator captures, ~2 px on the Dog) to 0.12.</summary>
+        public float ContactCompressCells = 0.12f;
         /// <summary>Guess: how long that squash takes.</summary>
-        public float ContactCompressMs = 30f;
+        public float ContactCompressMs = 50f;
         /// <summary>Guess: natural frequency of the recoil spring running down the body.</summary>
         public float RecoilOmegaRadPerSec = 38f;
         /// <summary>Guess: damping ratio of that spring (below 1 = it overshoots and rings).</summary>
@@ -40,7 +40,7 @@ namespace Arrows.Core
         /// <summary>Guess: fraction of the recoil amplitude lost per cell away from the contact (amplitude x (1 - 0.35) per cell).</summary>
         public float RecoilDecayPerCell = 0.35f;
         /// <summary>Guess: sideways shudder of the cable that was hit.</summary>
-        public float BlockerShudderCells = 0.03f;
+        public float BlockerShudderCells = 0.08f;
         /// <summary>Guess: how long that shudder lasts.</summary>
         public float BlockerShudderMs = 90f;
 

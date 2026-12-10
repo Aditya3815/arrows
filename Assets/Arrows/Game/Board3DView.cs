@@ -44,7 +44,7 @@ namespace Arrows.Game
             public Centerline Path;
             public int RBody, NRings;
             public Mesh Mesh, ShadowMesh;
-            public GameObject Go, ShadowGo, GrooveGo;
+            public GameObject Go, ShadowGo, GrooveGo, HintGo;
             public Material Body, Tip, Cone, Outline, Shadow;
             public Vector3[] V, N, SV;
             public int[] BodyIdx, TipIdx, ConeIdx, OutlineIdx, ShadowIdx;
@@ -205,6 +205,7 @@ namespace Arrows.Game
             var sr = c.ShadowGo.GetComponent<MeshRenderer>();
             sr.sharedMaterial = c.Shadow; sr.shadowCastingMode = ShadowCastingMode.Off; sr.receiveShadows = false;
             c.GrooveGo = GrooveTrack ? MakeGroove(c) : MakeNothing(c);
+            c.HintGo = MakeHintRing(c); c.HintGo.SetActive(false);
             return c;
         }
 
@@ -237,6 +238,55 @@ namespace Arrows.Game
             var mat = new Material(_matteShader); mat.SetFloat("_NoiseAmount", 0f); mat.SetFloat("_Ambient", 0.55f);
             _owned.Add(mat);
             var go = new GameObject("Groove" + c.Arrow.Id, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(_root.transform, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var rr = go.GetComponent<MeshRenderer>();
+            rr.sharedMaterial = mat; rr.shadowCastingMode = ShadowCastingMode.Off; rr.receiveShadows = false;
+            return go;
+        }
+
+        /// <summary>
+        /// The hint: an ochre (#c9a44c) outline ring, 0.045 cell wide, around the whole cable (tail, body, collar, arrowhead), lying on the board just
+        /// under the cable so only the fringe shows. Static; shown for the hint's duration, no glow, no brightness pulse.
+        /// </summary>
+        GameObject MakeHintRing(Cable c)
+        {
+            const float o = 0.045f, y = 0.0045f;
+            float half = _r + o;
+            var mb = new MeshBuilder();
+            var col = MeshBuilder.Linear("#c9a44c", 0f);
+            float s0 = c.Path.SOfIndex(0f), s1 = c.Path.SOfIndex(c.Len - 1);
+            int n = Mathf.Max(2, Mathf.CeilToInt((s1 - s0) / 0.08f) + 1);
+            int pl = -1, pr = -1;
+            float x, z, tx, tz;
+            for (int i = 0; i <= n; i++)
+            {
+                float sp = s0 + (s1 - s0) * i / n; c.Path.Sample(sp, out x, out z); c.Path.Tangent(sp, out tx, out tz);
+                float sx = tz * half, sz = -tx * half;
+                int l = mb.Vertex(new Vector3(x + sx, y, z + sz), Vector3.up, col), r = mb.Vertex(new Vector3(x - sx, y, z - sz), Vector3.up, col);
+                if (pl >= 0) { mb.Tri(pl, l, pr); mb.Tri(pr, l, r); }
+                pl = l; pr = r;
+            }
+            c.Path.Sample(s0, out x, out z);
+            mb.Disc(new Vector3(x, y, z), half, 12, col);                                   // rounded tail
+            // head: collar (full width) then the arrowhead tapering to a point
+            c.Path.Sample(s1, out x, out z); c.Path.Tangent(s1, out tx, out tz);
+            float cr = _r * _collarRatio + o;
+            float[] at = { 0f, _collarLen }; float[] hw = { cr, cr };
+            for (int k = 0; k < at.Length; k++)
+            {
+                float px = x + tx * at[k], pz = z + tz * at[k], sx = tz * hw[k], sz = -tx * hw[k];
+                int l = mb.Vertex(new Vector3(px + sx, y, pz + sz), Vector3.up, col), r = mb.Vertex(new Vector3(px - sx, y, pz - sz), Vector3.up, col);
+                if (k > 0) { mb.Tri(pl, l, pr); mb.Tri(pr, l, r); }
+                pl = l; pr = r;
+            }
+            int tip = mb.Vertex(new Vector3(x + tx * (_headLen + o * 1.3f), y, z + tz * (_headLen + o * 1.3f)), Vector3.up, col);
+            mb.Tri(pl, tip, pr);
+            var mesh = mb.ToMesh("Hint" + c.Arrow.Id);
+            _owned.Add(mesh);
+            var mat = new Material(_matteShader); mat.SetFloat("_NoiseAmount", 0f); mat.SetFloat("_Ambient", 0.55f);
+            _owned.Add(mat);
+            var go = new GameObject("Hint" + c.Arrow.Id, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(_root.transform, false);
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var rr = go.GetComponent<MeshRenderer>();
@@ -399,7 +449,7 @@ namespace Arrows.Game
         public void Restore(int arrowId)
         {
             var c = _cables[arrowId];
-            c.Alive = true; c.State = St.Idle; c.Hint = false; c.ShudderStart = -1;
+            c.Alive = true; c.State = St.Idle; c.Hint = false; c.HintGo.SetActive(false); c.ShudderStart = -1;
             c.Go.transform.localPosition = Vector3.zero; c.ShadowGo.transform.localPosition = Vector3.zero;
             c.Go.SetActive(true); c.ShadowGo.SetActive(true); c.GrooveGo.SetActive(true);
             c.Body.SetFloat("_Brightness", _failed ? 0.55f : 1f);
@@ -409,7 +459,7 @@ namespace Arrows.Game
         public void StartSlide(int arrowId, SlidePlan plan)
         {
             var c = _cables[arrowId];
-            c.Plan = plan; c.State = St.Sliding; c.Alive = false; c.Hint = false; c.GrooveGo.SetActive(false);
+            c.Plan = plan; c.State = St.Sliding; c.Alive = false; c.Hint = false; c.HintGo.SetActive(false); c.GrooveGo.SetActive(false);
             ClearOffsets(c);
             c.Body.SetFloat("_Brightness", _failed ? 0.55f : 1f);
         }
@@ -417,7 +467,7 @@ namespace Arrows.Game
         public void StartBump(int arrowId, int gap, int[] blockers, double tapMs)
         {
             var c = _cables[arrowId];
-            c.State = St.Bumping; c.Gap = gap; c.TapMs = tapMs; c.Hint = false;
+            c.State = St.Bumping; c.Gap = gap; c.TapMs = tapMs; c.Hint = false; c.HintGo.SetActive(false);
             c.ContactMs = BumpMotion.ContactMs(_tuning, gap); c.TotalMs = BumpMotion.TotalMs(_tuning, gap);
             var dir = DirVector(c.Arrow.Dir);
             double contact = tapMs + c.ContactMs;
@@ -436,14 +486,14 @@ namespace Arrows.Game
             if (_hintId >= 0 && _hintId < _cables.Length)
             {
                 var old = _cables[_hintId];
-                old.Hint = false; old.Body.SetFloat("_Brightness", _failed ? 0.55f : 1f);
+                old.Hint = false; old.HintGo.SetActive(false);
                 if (old.State == St.Idle) Rest(old);
             }
             _hintId = arrowId;
             if (arrowId >= 0 && arrowId < _cables.Length)
             {
                 var c = _cables[arrowId];
-                if (c.State == St.Idle) { c.Hint = true; c.Body.SetFloat("_Brightness", 1.28f); Rest(c); }
+                if (c.State == St.Idle) { c.Hint = true; c.HintGo.SetActive(true); Rest(c); }
             }
         }
 
@@ -460,7 +510,7 @@ namespace Arrows.Game
             foreach (var c in _cables)
             {
                 float b = _failed ? 0.55f : 1f;
-                c.Body.SetFloat("_Brightness", c.Hint ? 1.28f * b : b);
+                c.Body.SetFloat("_Brightness", b);
                 c.Tip.SetFloat("_Brightness", b); c.Cone.SetFloat("_Brightness", b); c.Outline.SetFloat("_Brightness", b);
             }
         }
