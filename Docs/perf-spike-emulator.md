@@ -42,8 +42,8 @@ The mirror's manifest had `com.unity.ai.inference` removed for this build only. 
 Install and run:
 ```
 adb install -r Builds/PerfSpike.apk
-adb shell monkey -p com.UnityTechnologies.com.unity.template.urpblank -c android.intent.category.LAUNCHER 1
-adb shell cat /sdcard/Android/data/com.UnityTechnologies.com.unity.template.urpblank/files/perf.txt
+adb shell monkey -p com.aditya3815.arrows -c android.intent.category.LAUNCHER 1
+adb shell cat /sdcard/Android/data/com.aditya3815.arrows/files/perf.txt
 adb exec-out screencap -p > shot.png
 ```
 (`adb logcat -s Unity` also shows the same lines.)
