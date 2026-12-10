@@ -9,6 +9,7 @@ namespace Arrows.Core.Tests
     {
         [TestCase("levels.json")]
         [TestCase("levels-shape.json")]
+        [TestCase("levels-showcase.json")]
         public void The_Resources_copy_is_byte_identical_to_the_data_file(string name)
         {
             var original = File.ReadAllBytes(Path.Combine(Application.dataPath, "Arrows/Data", name));
