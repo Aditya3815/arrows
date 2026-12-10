@@ -1,5 +1,10 @@
-// Matte rubber cable / metal tip. Hand-written URP HLSL (no Shader Graph).
-// One main light (from the key light), wrapped diffuse, a thin tight highlight on the lit edge, a darker side away from the light, no gloss.
+// Matte cable / metal head, drawn like the "B - Matte cables" mockups. Hand-written URP HLSL (no Shader Graph).
+//   _Metal = 0  cable body: flat palette colour with one lighter highlight band on the side facing the light (the mockup tubes have no dark
+//               edge shading), mixed toward white in sRGB space.
+//   _Metal = 1  head (collar + arrowhead): a silver plate whose brightness is a vertical gradient in SCREEN space across the head (light at the
+//               top, dark at the bottom), with a dark outline where the surface turns away (n.y small).
+//   _Metal = 2  the head's outline mesh: flat dark steel.
+// Colour constants of the metal are written in sRGB and converted here, because the project renders in linear colour space.
 // Fragments outside the board's play area are discarded, except inside this cable's own exit slot: that is how a cable slides out from
 // under the bezel without fading.
 Shader "Arrows/Cable"
@@ -9,9 +14,9 @@ Shader "Arrows/Cable"
         _BaseColor ("Colour", Color) = (0.36, 0.59, 0.56, 1)
         _Brightness ("Brightness", Float) = 1
         _Ambient ("Ambient", Float) = 0.40
-        _SpecStrength ("Highlight strength", Float) = 0.14
-        _SpecPower ("Highlight tightness", Float) = 40
-        _Metal ("Metal plate mode (0 = rubber, 1 = flat silver with dark outline)", Float) = 0
+        _Metal ("0 = cable body, 1 = metal head, 2 = head outline", Float) = 0
+        _HeadZ ("Head centre (world z)", Float) = 0
+        _HeadHalf ("Head half extent along screen vertical (world z)", Float) = 0.3
         _ClipRect ("Play area (world xz: minX minZ maxX maxZ)", Vector) = (-1000, -1000, 1000, 1000)
         _SlotRect ("Exit slot (world xz)", Vector) = (0, 0, 0, 0)
     }
@@ -35,9 +40,9 @@ Shader "Arrows/Cable"
                 half4 _BaseColor;
                 half _Brightness;
                 half _Ambient;
-                half _SpecStrength;
-                half _SpecPower;
                 half _Metal;
+                float _HeadZ;
+                float _HeadHalf;
                 float4 _ClipRect;
                 float4 _SlotRect;
             CBUFFER_END
@@ -54,6 +59,10 @@ Shader "Arrows/Cable"
                 return o;
             }
 
+            // sRGB <-> linear, gamma 2.2 approximation (a few levels off the exact curve at most)
+            half3 ToGamma(half3 c) { return pow(max(c, 0.0001), 1.0 / 2.2); }
+            half3 ToLinear(half3 c) { return pow(max(c, 0.0), 2.2); }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float2 p = i.positionWS.xz;
@@ -61,28 +70,25 @@ Shader "Arrows/Cable"
                 bool inSlot = all(p >= _SlotRect.xy) && all(p <= _SlotRect.zw);
                 clip((inBoard || inSlot) ? 1.0 : -1.0);
 
+                const half3 outlineSrgb = half3(0.17, 0.19, 0.23);
+                if (_Metal > 1.5) return half4(ToLinear(outlineSrgb) * _Brightness, 1);
+
                 half3 n = normalize(i.normalWS);
-                half3 l = normalize(_MainLightPosition.xyz);
-                half3 v = half3(0, 1, 0);                              // straight-down orthographic camera
-                half wrap = saturate(dot(n, l) * 0.5 + 0.5);
-                half diffuse = wrap * wrap;
-                half3 lightColor = _MainLightColor.rgb;
-                half3 col = _BaseColor.rgb * (_Ambient + (1.0 - _Ambient) * diffuse * lightColor);
-                half3 h = normalize(l + v);
-                half spec = pow(saturate(dot(n, h)), _SpecPower) * _SpecStrength;
                 if (_Metal > 0.5)
                 {
-                    // Seen from above the squashed collar and arrowhead are mostly flat: a bright plate, lighter toward the light, with a thin dark
-                    // outline where the surface turns away (n.y small). Matches the silver heads of the mockups.
-                    half top = saturate(n.y);
-                    half edge = smoothstep(0.12, 0.45, top);
-                    half lit = saturate(dot(n, l) * 0.5 + 0.5);
-                    half3 plate = lerp(half3(0.55, 0.58, 0.63), half3(0.90, 0.92, 0.95), lit * lit);
-                    half3 metal = lerp(half3(0.27, 0.30, 0.35), plate, edge);
-                    return half4(metal * _Brightness + spec * lightColor, 1);
+                    half t = saturate(0.5 + (i.positionWS.z - _HeadZ) / (2.0 * max(_HeadHalf, 0.0001)));    // 1 at the screen-top of the head
+                    half3 plate = lerp(half3(0.43, 0.455, 0.49), half3(0.885, 0.895, 0.915), t);
+                    half edge = smoothstep(0.22, 0.93, saturate(n.y));
+                    return half4(ToLinear(lerp(outlineSrgb, plate, edge)) * _Brightness, 1);
                 }
-                col = col * _Brightness + spec * lightColor;
-                return half4(col, 1);
+
+                // cable body: highlight band where the surface faces the light sideways
+                half2 l2 = normalize(_MainLightPosition.xz);
+                half d = dot(n.xz, l2);
+                half band = smoothstep(0.05, 0.10, d) * (1.0 - smoothstep(0.62, 0.67, d));
+                half3 g = ToGamma(_BaseColor.rgb);
+                g = g + (1.0 - g) * (0.21 * band);
+                return half4(ToLinear(g) * _Brightness, 1);
             }
             ENDHLSL
         }

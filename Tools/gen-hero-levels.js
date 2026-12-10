@@ -136,8 +136,8 @@ function shape(name, rows, o, attempts, seed0) {
 // ---------------------------------------------------------------- write
 const masks = JSON.parse(fs.readFileSync(path.join(__dirname, 'hero-masks.json'), 'utf8'));
 const OPT = {
-  dog: { minLen: 2, maxLen: 6, maxBends: 2, straightBias: 0.7, targetN: 32, targetMean: 3.4, targetBends: 0.7, wantDepth: 9, maxFree: 8, minFree: 3 },
-  heart: { minLen: 3, maxLen: 8, maxBends: 3, straightBias: 0.55, targetN: 21, targetMean: 4.8, targetBends: 1.3, wantDepth: 9, maxFree: 7, minFree: 3 },
+  dog: { minLen: 2, maxLen: 6, maxBends: 3, straightBias: 0.45, targetN: 32, targetMean: 3.5, targetBends: 1.3, wantDepth: 9, maxFree: 8, minFree: 3 },
+  heart: { minLen: 3, maxLen: 8, maxBends: 4, straightBias: 0.30, targetN: 21, targetMean: 4.8, targetBends: 1.9, wantDepth: 9, maxFree: 7, minFree: 3 },
 };
 function entry(level, seed) {
   const r = A.analyze(level); const bot = A.randomBot(level, seed, 400);

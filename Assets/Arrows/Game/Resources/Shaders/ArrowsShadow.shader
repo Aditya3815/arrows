@@ -4,7 +4,7 @@ Shader "Arrows/CableShadow"
 {
     Properties
     {
-        _ShadowColor ("Shadow", Color) = (0, 0, 0, 0.55)
+        _ShadowColor ("Shadow", Color) = (0, 0, 0, 0.44)
         _ClipRect ("Play area (world xz)", Vector) = (-1000, -1000, 1000, 1000)
         _SlotRect ("Exit slot (world xz)", Vector) = (0, 0, 0, 0)
     }

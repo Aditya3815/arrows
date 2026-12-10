@@ -26,13 +26,13 @@ namespace Arrows.Core
         public const string Metal = "#a1a7af";
 
         /// <summary>Tonal ochre ramp, light to dark. Measured: adjacent 1.37 / 1.36 / 1.38 : 1, darkest 3.58 : 1 on the board.</summary>
-        public static readonly string[] ShapeRamp = { "#ebc875", "#caab65", "#ac9256", "#907a48" };
+        public static readonly string[] ShapeRamp = { "#e2c470", "#c8a44c", "#b0883c", "#926f32" };
 
         /// <summary>First colour index that refers to the ramp.</summary>
         public const int RampBase = 6;
 
         /// <summary>Tonal terracotta ramp for the Heart level (the mockup's salmon / terracotta / brick), light to dark. Adjacent 1.50 / 1.43 : 1, darkest 3.53 : 1 on the board.</summary>
-        public static readonly string[] HeartRamp = { "#ecaa94", "#d6806a", "#bf604a" };
+        public static readonly string[] HeartRamp = { "#e4977e", "#ca6e56", "#b6563f" };
 
         /// <summary>First colour index that refers to <see cref="HeartRamp"/> (indices 10..12).</summary>
         public const int HeartBase = RampBase + 4;

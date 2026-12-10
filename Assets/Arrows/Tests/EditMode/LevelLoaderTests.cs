@@ -27,6 +27,20 @@ namespace Arrows.Core.Tests
         }
 
         [Test]
+        public void Head_size_follows_the_mockups_not_the_cable_width()
+        {
+            // measured on the three mockups (px at 780 px width): Showcase 34 x 28, Dog 21.5 x 17, Heart 31 x 27
+            var shapes = LevelLoader.LoadPack(TestData.LevelsShape);
+            var heart = shapes.Single(l => l.Name == "Heart"); var dog = shapes.Single(l => l.Name == "Dog");
+            var showcase = LevelLoader.LoadPack(TestData.LevelsShowcase)[0];
+            Assert.AreEqual(34f, CableGeometry.HeadLengthPx(showcase), 5f);
+            Assert.AreEqual(21.5f, CableGeometry.HeadLengthPx(dog), 5f);
+            Assert.AreEqual(31f, CableGeometry.HeadLengthPx(heart), 5f);
+            foreach (var l in new[] { showcase, dog, heart })
+                Assert.GreaterOrEqual(2f * CableGeometry.HeadHalfWidth(l) * CableGeometry.CellPx(l), 1.2f * CableGeometry.DiameterPx(l) - 0.01f, l.Name + ": the head must be visibly wider than the cable");
+        }
+
+        [Test]
         public void Shape_pack_has_Heart_and_Dog_with_the_mockup_cable_counts()
         {
             var levels = LevelLoader.LoadPack(TestData.LevelsShape);
