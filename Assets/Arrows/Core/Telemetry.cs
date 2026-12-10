@@ -27,6 +27,7 @@ namespace Arrows.Core
         void LevelEnd(string level, string outcome, int moves, int mistakes, long durationMs);
         void Mistake(string level, int arrowId, int gap, int heartsLeft);
         void HintUsed(string level, int arrowId);
+        void UndoUsed(string level, int arrowId, int undoDepthLeft);
         void FailReason(string level, string reason);
         void Revive(string level, int heartsAfter);
     }
@@ -52,6 +53,7 @@ namespace Arrows.Core
         public void Mistake(string level, int arrowId, int gap, int heartsLeft) =>
             Send("mistake", ("level", level), ("arrow", arrowId), ("gap", gap), ("hearts_left", heartsLeft));
         public void HintUsed(string level, int arrowId) => Send("hint_used", ("level", level), ("arrow", arrowId));
+        public void UndoUsed(string level, int arrowId, int undoDepthLeft) => Send("undo_used", ("level", level), ("arrow", arrowId), ("depth_left", undoDepthLeft));
         public void FailReason(string level, string reason) => Send("fail_reason", ("level", level), ("reason", reason));
         public void Revive(string level, int heartsAfter) => Send("revive", ("level", level), ("hearts", heartsAfter));
     }

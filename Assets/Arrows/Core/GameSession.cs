@@ -34,6 +34,7 @@ namespace Arrows.Core
         readonly Dictionary<int, double> _bumpEnd = new Dictionary<int, double>();
         double _exitMs, _pauseEndMs, _slideOutEndMs, _failEndMs;
         int _hintId = -1; double _hintStartMs, _hintEndMs;
+        readonly Stack<State> _undo = new Stack<State>();     // the state before each successful removal (blocked taps are never pushed)
 
         public Level Level { get; }
         public State State { get; private set; }
@@ -52,6 +53,7 @@ namespace Arrows.Core
             State = Engine.CreateState(Level);
             _schedule = new ClearanceSchedule(_tuning);
             _bumpEnd.Clear();
+            _undo.Clear();
             Phase = SessionPhase.Playing;
             HintsLeft = StartingHints;
             _hintId = -1;
@@ -74,8 +76,10 @@ namespace Arrows.Core
             if (arrowId < 0 || arrowId >= Level.Arrows.Length || !State.Alive[arrowId]) return Ignore(arrowId, TapIgnored.AlreadyRemoved);
             if (IsBumping(arrowId, nowMs)) return Ignore(arrowId, TapIgnored.Bumping);
 
+            var before = State;
             var result = Engine.Tap(State, arrowId);
             State = result.State;
+            foreach (var e in result.Events) if (e.Kind == EventKind.Slide) { _undo.Push(before); break; }
             var o = new TapOutcome { Accepted = true, ArrowId = arrowId, Events = result.Events };
             foreach (var e in result.Events)
             {
@@ -138,6 +142,31 @@ namespace Arrows.Core
             HintsLeft--;
             _hintId = id.Value; _hintStartMs = nowMs; _hintEndMs = nowMs + _tuning.HintMs;
             return _hintId;
+        }
+
+        /// <summary>How many removals can still be taken back.</summary>
+        public int UndoDepth => _undo.Count;
+
+        /// <summary>
+        /// Undo is available while playing, when there is a removal to take back and every slide has finished (a cable that is still sliding out
+        /// may have cleared the way for another one, so it cannot reappear mid-flight). Disabled on the win/fail timeline.
+        /// </summary>
+        public bool CanUndo(double nowMs) => Phase == SessionPhase.Playing && _undo.Count > 0 && nowMs >= _exitMs;
+
+        /// <summary>
+        /// Puts the last successfully removed cable back. Hearts and mistakes stay as they are (no refund); a blocked tap is not undoable
+        /// because it never removed anything. Returns the restored cable's id, or -1 when <see cref="CanUndo"/> is false.
+        /// </summary>
+        public int Undo(double nowMs)
+        {
+            if (!CanUndo(nowMs)) return -1;
+            var snap = _undo.Pop();
+            int restored = -1;
+            for (int i = 0; i < snap.Alive.Length; i++) if (snap.Alive[i] && !State.Alive[i]) { restored = i; break; }
+            State = new State(Level, snap.Geo, snap.Owner, (bool[])snap.Alive.Clone(), State.Hearts, GameStatus.Playing, null, State.Mistakes, snap.Moves);
+            _schedule = new ClearanceSchedule(_tuning);       // every earlier slide is over, so no plan has to be remembered
+            _hintId = -1;
+            return restored;
         }
 
         /// <summary>The cable to highlight right now, or -1.</summary>
