@@ -22,6 +22,10 @@ namespace Arrows.Game
         public event Action HintPressed, UndoPressed, CardPressed, UiTapped;
         /// <summary>Dev menu: load the level at this play-list index.</summary>
         public event Action<int> DevLoadLevel;
+        /// <summary>The player picked a level in the level-select screen (a play-list index).</summary>
+        public event Action<int> LevelChosen;
+        /// <summary>The player pressed REVIVE on the fail card (the controller shows the rewarded ad).</summary>
+        public event Action RevivePressed;
         /// <summary>Dev menu: the perf overlay was switched on or off.</summary>
         public event Action<bool> DevPerfToggled;
 
@@ -36,7 +40,7 @@ namespace Arrows.Game
 
         // player menu (back button)
         readonly GameObject _menuPanel;
-        readonly UiButton _soundBtn, _hapticsBtn, _reducedBtn, _closeMenu;
+        readonly UiButton _soundBtn, _hapticsBtn, _reducedBtn, _levelsBtn, _closeMenu;
         // hidden dev menu
         readonly GameObject _devPanel;
         readonly UiButton _viewBtn, _tuningBtn, _perfBtn, _prevLevel, _nextLevel, _loadLevel, _closeDev;
@@ -44,14 +48,24 @@ namespace Arrows.Game
         readonly TuningPanel _tuningPanel;
         int _pickIndex, _levelCount = 1; bool _perfOn;
         // card
-        readonly GameObject _card; readonly Text _cardTitle, _cardDetail; readonly UiButton _cardButton;
+        readonly GameObject _card; readonly Text _cardTitle, _cardDetail;
+        readonly UiButton[] _cardButtons = new UiButton[3];       // stacked: [REVIVE] NEXT / AGAIN, [AGAIN], LEVELS
+        readonly Action[] _cardActions = new Action[3];
+        readonly Image[] _cardStars = new Image[3];
+        // level select
+        public const int LevelCols = 6, MaxLevelButtons = 42;
+        readonly GameObject _levelsPanel;
+        readonly UiButton[] _levelBtns = new UiButton[MaxLevelButtons];
+        readonly Image[][] _levelStars = new Image[MaxLevelButtons][];
+        readonly UiButton _closeLevels; readonly Text _levelsSummary;
+        PlayerProgress _progress;
 
         UiButton _pressed;
         string _lastTitle; int _lastLeft = -1, _lastHints = -1; float _lastProgress = -1f;
         string _titleSub = "";
         float _titlePressAt = -1f; bool _devOpened;
 
-        public bool ModalOpen => _menuPanel.activeSelf || _devPanel.activeSelf || _tuningPanel.Visible || _card.activeSelf;
+        public bool ModalOpen => _menuPanel.activeSelf || _devPanel.activeSelf || _tuningPanel.Visible || _card.activeSelf || _levelsPanel.activeSelf;
 
         public Hud(Transform parent, MotionTuning tuning, string tuningPath)
         {
@@ -100,13 +114,15 @@ namespace Arrows.Game
 
             // player menu
             _menuPanel = Panel("MenuPanel", 90, 380, 600, 640, "MENU", out var mp);
-            _soundBtn = new UiButton(mp, "Sound", 30, 120, 540, 84, "SOUND", 24);
-            _hapticsBtn = new UiButton(mp, "Haptics", 30, 224, 540, 84, "HAPTICS", 24);
-            _reducedBtn = new UiButton(mp, "Reduced", 30, 328, 540, 84, "REDUCED MOTION", 24);
-            _closeMenu = new UiButton(mp, "Close", 30, 500, 540, 84, "CLOSE", 24);
+            _soundBtn = new UiButton(mp, "Sound", 30, 110, 540, 84, "SOUND", 24);
+            _hapticsBtn = new UiButton(mp, "Haptics", 30, 204, 540, 84, "HAPTICS", 24);
+            _reducedBtn = new UiButton(mp, "Reduced", 30, 298, 540, 84, "REDUCED MOTION", 24);
+            _levelsBtn = new UiButton(mp, "Levels", 30, 392, 540, 84, "LEVELS", 24);
+            _closeMenu = new UiButton(mp, "Close", 30, 520, 540, 84, "CLOSE", 24);
             _soundBtn.Clicked = () => { GameSettings.Sound = !GameSettings.Sound; RefreshMenu(); };
             _hapticsBtn.Clicked = () => { GameSettings.Haptics = !GameSettings.Haptics; RefreshMenu(); };
             _reducedBtn.Clicked = () => { GameSettings.ReducedMotion = !GameSettings.ReducedMotion; RefreshMenu(); };
+            _levelsBtn.Clicked = OpenLevels;
             _closeMenu.Clicked = () => _menuPanel.SetActive(false);
             _menuPanel.SetActive(false);
 
@@ -131,13 +147,42 @@ namespace Arrows.Game
 
             _tuningPanel = new TuningPanel(_root, tuning, tuningPath);
 
-            // end-of-level card
-            _card = Panel("Card", 130, 640, 520, 360, "", out var cp);
-            _cardTitle = UiKit.Label(cp, "CardTitle", 0, 52, 520, 70, 44, UiKit.Cream, TextAnchor.MiddleCenter);
-            _cardDetail = UiKit.Label(cp, "CardDetail", 0, 138, 520, 40, 20, UiKit.Dim, TextAnchor.MiddleCenter);
-            _cardButton = new UiButton(cp, "CardButton", 90, 230, 340, 88, "NEXT", 26);
-            _cardButton.Clicked = () => CardPressed?.Invoke();
+            // end-of-level card: title, stars (cleared only), detail line, up to three stacked buttons
+            _card = Panel("Card", 130, 560, 520, 580, "", out var cp);
+            _cardTitle = UiKit.Label(cp, "CardTitle", 0, 44, 520, 70, 44, UiKit.Cream, TextAnchor.MiddleCenter);
+            for (int i = 0; i < 3; i++)
+            {
+                _cardStars[i] = UiKit.Box(cp, "Star" + i, 144 + i * 84, 126, 64, 64, UiKit.Ochre, false);
+                _cardStars[i].sprite = UiKit.Star;
+            }
+            _cardDetail = UiKit.Label(cp, "CardDetail", 0, 206, 520, 40, 20, UiKit.Dim, TextAnchor.MiddleCenter);
+            for (int i = 0; i < 3; i++)
+            {
+                int slot = i;
+                _cardButtons[i] = new UiButton(cp, "CardButton" + i, 90, 262 + i * 98, 340, 88, "", 26);
+                _cardButtons[i].Clicked = () => _cardActions[slot]?.Invoke();
+            }
             _card.SetActive(false);
+
+            // level select: a grid of numbered buttons with three stars each (drawn after the card so it covers it)
+            _levelsPanel = Panel("LevelsPanel", 40, 254, 700, 1180, "LEVELS", out var lp);
+            for (int i = 0; i < MaxLevelButtons; i++)
+            {
+                float x = 30 + (i % LevelCols) * 109, y = 110 + (i / LevelCols) * 124;
+                int index = i;
+                _levelBtns[i] = new UiButton(lp, "Level" + i, x, y, 96, 110, (i + 1).ToString(), 26);
+                _levelBtns[i].Clicked = () => { if (_progress == null || _progress.IsUnlocked(index)) { _levelsPanel.SetActive(false); LevelChosen?.Invoke(index); } };
+                _levelStars[i] = new Image[3];
+                for (int s = 0; s < 3; s++)
+                {
+                    _levelStars[i][s] = UiKit.Box(lp, "Level" + i + "Star" + s, x + 15 + s * 24, y + 80, 18, 18, UiKit.StarEmpty, false);
+                    _levelStars[i][s].sprite = UiKit.Star;
+                }
+            }
+            _levelsSummary = UiKit.Label(lp, "Summary", 0, 980, 700, 40, 20, UiKit.Dim, TextAnchor.MiddleCenter);
+            _closeLevels = new UiButton(lp, "CloseLevels", 30, 1050, 640, 84, "CLOSE", 24);
+            _closeLevels.Clicked = () => _levelsPanel.SetActive(false);
+            _levelsPanel.SetActive(false);
             RefreshMenu();
         }
 
@@ -225,12 +270,66 @@ namespace Arrows.Game
             }
         }
 
-        public void ShowCard(bool won, string detail, string button)
+        /// <summary>The end-of-level card without stars or revive (kept for the editor capture tool).</summary>
+        public void ShowCard(bool won, string detail, string button) { ShowCard(won, detail, button, -1, false); }
+
+        /// <summary>
+        /// Cleared: title, <paramref name="stars"/> (0-3; negative hides the row), detail, NEXT-style button and LEVELS.
+        /// Failed: REVIVE first when <paramref name="canRevive"/>, then the retry button, then LEVELS.
+        /// </summary>
+        public void ShowCard(bool won, string detail, string button, int stars, bool canRevive)
         {
             _cardTitle.text = UiKit.Track(won ? "CLEARED" : "OUT OF HEARTS", 44);
             _cardDetail.text = UiKit.Track(detail.ToUpperInvariant(), 20);
-            _cardButton.SetLabel(button);
+            bool showStars = won && stars >= 0;
+            for (int i = 0; i < 3; i++)
+            {
+                _cardStars[i].gameObject.SetActive(showStars);
+                if (showStars) _cardStars[i].color = i < stars ? UiKit.Ochre : UiKit.StarEmpty;
+            }
+            int n = 0;
+            if (!won && canRevive) CardSlot(n++, "REVIVE · AD", () => RevivePressed?.Invoke());
+            CardSlot(n++, button, () => CardPressed?.Invoke());
+            CardSlot(n++, "LEVELS", OpenLevels);
+            for (; n < _cardButtons.Length; n++) { _cardButtons[n].SetVisible(false); _cardActions[n] = null; }
             _card.SetActive(true);
+        }
+
+        void CardSlot(int i, string label, Action action)
+        {
+            _cardButtons[i].SetVisible(true);
+            _cardButtons[i].SetLabel(label);
+            _cardActions[i] = action;
+        }
+
+        /// <summary>Gives the level-select screen the progress it shows (stars, locks). The same object is kept up to date by the controller.</summary>
+        public void BindProgress(PlayerProgress progress) { _progress = progress; }
+
+        /// <summary>Opens the level-select screen (from the menu or the end card).</summary>
+        public void OpenLevels()
+        {
+            _menuPanel.SetActive(false);
+            RefreshLevels();
+            _levelsPanel.SetActive(true);
+        }
+
+        void RefreshLevels()
+        {
+            int shown = Mathf.Min(_levelCount, MaxLevelButtons);
+            int total = 0;
+            for (int i = 0; i < MaxLevelButtons; i++)
+            {
+                bool visible = i < shown;
+                _levelBtns[i].SetVisible(visible);
+                for (int s = 0; s < 3; s++) _levelStars[i][s].gameObject.SetActive(visible);
+                if (!visible) continue;
+                bool unlocked = _progress == null || _progress.IsUnlocked(i);
+                int st = _progress == null ? 0 : _progress.StarsOf(i);
+                total += st;
+                _levelBtns[i].SetEnabled(unlocked);
+                for (int s = 0; s < 3; s++) _levelStars[i][s].color = !unlocked ? UiKit.StarLocked : (s < st ? UiKit.Ochre : UiKit.StarEmpty);
+            }
+            _levelsSummary.text = UiKit.Track("STARS " + total + " / " + shown * Stars.Max, 20);
         }
 
         public void HideCard() { _card.SetActive(false); }
@@ -259,8 +358,9 @@ namespace Arrows.Game
 
             _active.Clear();
             if (_devPanel.activeSelf) { _active.Add(_viewBtn); _active.Add(_tuningBtn); _active.Add(_perfBtn); _active.Add(_prevLevel); _active.Add(_nextLevel); _active.Add(_loadLevel); _active.Add(_closeDev); }
-            else if (_menuPanel.activeSelf) { _active.Add(_soundBtn); _active.Add(_hapticsBtn); _active.Add(_reducedBtn); _active.Add(_closeMenu); }
-            else if (_card.activeSelf) _active.Add(_cardButton);
+            else if (_levelsPanel.activeSelf) { foreach (var b in _levelBtns) _active.Add(b); _active.Add(_closeLevels); }
+            else if (_menuPanel.activeSelf) { _active.Add(_soundBtn); _active.Add(_hapticsBtn); _active.Add(_reducedBtn); _active.Add(_levelsBtn); _active.Add(_closeMenu); }
+            else if (_card.activeSelf) foreach (var b in _cardButtons) _active.Add(b);
             else { _active.Add(_hint); _active.Add(_undo); _active.Add(_back); _active.Add(_bulb); }
 
             // hidden dev menu: hold the title for 800 ms (only on the plain screen)

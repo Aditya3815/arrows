@@ -19,6 +19,7 @@ namespace Arrows.Game
         MotionTuning _tuning = new MotionTuning();
         BoardStage _stage; IBoardView _view; Hud _hud; AudioDirector _director; AudioPlayer _audio; ITelemetry _telemetry; PerfOverlay _perf;
         IReadOnlyList<LevelEntry> _levels;
+        PlayerProgress _progress; IRewardedAd _ads;
         int _levelIndex; GameSession _session;
         double _clockMs; double _frozenUntilReal; bool _viewIsDebug;
         double _levelStartMs; bool _levelEnded;
@@ -57,6 +58,11 @@ namespace Arrows.Game
             _hud = new Hud(transform, _tuning, TuningPanel.FilePath);
             _hud.HintPressed += OnHint; _hud.UndoPressed += OnUndo; _hud.CardPressed += OnCardButton;
             _hud.DevLoadLevel += i => LoadLevel(i);
+            _hud.LevelChosen += i => LoadLevel(i);
+            _hud.RevivePressed += OnRevive;
+            _progress = ProgressStore.Load(_levels.Count);
+            _hud.BindProgress(_progress);
+            _ads = new PlaceholderRewardedAd();               // PLACEHOLDER: grants the reward at once, swap for the ad SDK
             _hud.DevPerfToggled += on => { if (_perf != null) _perf.Visible = on; };
             _hud.UiTapped += () => { Sound(SoundEvent.UiTap); Haptics.Perform(HapticKind.Tick); _perf?.MarkEvent(); };
             GameSettings.Changed += OnSettingsChanged;
@@ -145,6 +151,25 @@ namespace Arrows.Game
             _telemetry.UndoUsed(_session.Level.Name, id, _session.UndoDepth);
             _hud.SetCablesLeft(_session.CablesLeft); _hud.SetProgress((float)_session.Progress);
             _perf?.MarkEvent();
+        }
+
+        // Revive: the player watches a rewarded ad (placeholder grants it at once), then the failed level goes on with one heart.
+        void OnRevive()
+        {
+            var session = _session;
+            if (!session.CanRevive) return;
+            _ads.Show(earned =>
+            {
+                if (!earned || session != _session || !session.Revive()) return;       // ad skipped, or the player left the level meanwhile
+                _view.SetFailed(false);
+                _hud.HideCard();
+                _hud.SetHearts(session.State.Hearts, false);
+                _hud.SetCablesLeft(session.CablesLeft);
+                _lastPhase = SessionPhase.Playing;
+                _levelEnded = false;                                                    // the level is running again: its real end is still to come
+                _telemetry.Revive(session.Level.Name, session.State.Hearts);
+                _perf?.MarkEvent();
+            });
         }
 
         void OnCardButton()
@@ -359,17 +384,25 @@ namespace Arrows.Game
                 case SessionPhase.SlidingOut:
                     Sound(SoundEvent.Win); Haptics.Perform(HapticKind.Click);
                     EndLevel("won");
+                    RecordStars();
                     break;
                 case SessionPhase.Cleared:
                     _hud.SetProgress(1f);
-                    _hud.ShowCard(true, _session.State.Mistakes == 0 ? "NO MISTAKES" : _session.State.Mistakes + (_session.State.Mistakes == 1 ? " MISTAKE" : " MISTAKES"), "NEXT");
+                    _hud.ShowCard(true, _session.State.Mistakes == 0 ? "NO MISTAKES" : _session.State.Mistakes + (_session.State.Mistakes == 1 ? " MISTAKE" : " MISTAKES"), "NEXT", Stars.For(_session.State.Mistakes), false);
                     break;
                 case SessionPhase.Failed:
                     _view.SetFailed(true);
                     EndLevel("failed");
-                    _hud.ShowCard(false, _session.Level.Name, "AGAIN");
+                    _hud.ShowCard(false, _session.Level.Name, "AGAIN", -1, _session.CanRevive);
                     break;
             }
+        }
+
+        // Saves the stars of the level just won. Autoplay (test runs) never touches the player's saved progress.
+        void RecordStars()
+        {
+            if (_auto != null) return;
+            if (_progress.Record(_levelIndex, Stars.For(_session.State.Mistakes))) ProgressStore.Save(_progress);
         }
 
         void OnDestroy() { GameSettings.Changed -= OnSettingsChanged; }
