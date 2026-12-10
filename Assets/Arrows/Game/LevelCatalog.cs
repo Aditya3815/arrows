@@ -44,7 +44,7 @@ namespace Arrows.Game
                 var l = Array.Find(_shapes, s => s.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
                 if (l != null) list.Add(Make(l, true, name.ToLowerInvariant()));
             }
-            for (int i = 0; i < list.Count; i++) list[i].Number = i + 1;
+            for (int i = 0; i < list.Count; i++) { list[i].Number = i + 1; list[i].Title = "LEVEL " + (i + 1); }
             _playlist = list;
             return list;
         }
@@ -67,7 +67,7 @@ namespace Arrows.Game
             return new LevelEntry
             {
                 Key = key, Level = level, Colours = colours, Shape = shape,
-                Title = shape ? level.Name.ToUpperInvariant() : level.Name.ToUpperInvariant(),
+                Title = "LEVEL",
                 Subtitle = shape ? level.Name.ToUpperInvariant() : "",
             };
         }

@@ -22,6 +22,9 @@ namespace Arrows.Game
         /// <summary>The cable bumps into <paramref name="blockers"/> after <paramref name="gap"/> free cells: approach, compress, recoil; blockers shudder.</summary>
         void StartBump(int arrowId, int gap, int[] blockers, double tapMs);
 
+        /// <summary>Undo: the cable is back on the board at its starting place (the logic already restored it; no slide is running).</summary>
+        void Restore(int arrowId);
+
         /// <summary>Highlights one cable (lift + brighter), or none with -1.</summary>
         void SetHint(int arrowId);
         /// <summary>Win visuals: the whole board slides out, 0..1.</summary>

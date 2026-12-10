@@ -11,6 +11,8 @@ namespace Arrows.Game
         public static bool UsingFallbackFont { get; private set; }
         public static Sprite Round { get; private set; }
         public static Sprite HeartFull, HeartCrack, HeartEmpty;
+        /// <summary>Procedural line icons (white, tinted by the Image colour): no font glyphs, so they look the same on every device.</summary>
+        public static Sprite IconBack, IconBulb, IconUndo;
 
         public static readonly Color ScreenBg = Hex("#15181c"), Inset = Hex("#262c34"), Frame = Hex("#2e353f"), BoardCol = Hex("#222830");
         public static readonly Color Cream = Hex("#d8d2c4"), Dim = Hex("#8b929b"), Ochre = Hex("#c9a44c"), Terracotta = Hex("#c76a52");
@@ -26,6 +28,58 @@ namespace Arrows.Game
             HeartFull = MakeHeart(Terracotta, false);
             HeartCrack = MakeHeart(Terracotta, true);
             HeartEmpty = MakeHeart(Hex("#2a3038"), false);
+            IconBack = MakeIcon((u, v) => Stroke(Seg(u, v, 0.60f, 0.20f, 0.36f, 0.50f), 0.085f) + Stroke(Seg(u, v, 0.36f, 0.50f, 0.60f, 0.80f), 0.085f));
+            IconBulb = MakeIcon((u, v) =>
+                Stroke(Mathf.Abs(Mathf.Sqrt((u - 0.5f) * (u - 0.5f) + (v - 0.60f) * (v - 0.60f)) - 0.20f), 0.07f) * (v > 0.44f || Mathf.Abs(u - 0.5f) > 0.09f ? 1f : 0f)
+                + Stroke(Seg(u, v, 0.42f, 0.38f, 0.42f, 0.27f), 0.07f) + Stroke(Seg(u, v, 0.58f, 0.38f, 0.58f, 0.27f), 0.07f)
+                + Stroke(Seg(u, v, 0.42f, 0.27f, 0.58f, 0.27f), 0.07f) + Stroke(Seg(u, v, 0.44f, 0.17f, 0.56f, 0.17f), 0.07f));
+            IconUndo = MakeIcon(UndoIcon);
+        }
+
+        // ---- icon painting: coverage from signed distance, 2x2 supersampled ----
+        static float Seg(float px, float py, float ax, float ay, float bx, float by)
+        {
+            float dx = bx - ax, dy = by - ay, t = Mathf.Clamp01(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy));
+            float cx = ax + t * dx - px, cy = ay + t * dy - py;
+            return Mathf.Sqrt(cx * cx + cy * cy);
+        }
+
+        /// <summary>1 inside a stroke of the given width around a shape whose distance is <paramref name="d"/>, smooth over ~1 texel.</summary>
+        static float Stroke(float d, float width) => Mathf.Clamp01((width * 0.5f - d) * 96f + 0.5f);
+
+        static float UndoIcon(float u, float v)
+        {
+            const float cx = 0.5f, cy = 0.46f, r = 0.23f;
+            float a0 = -150f * Mathf.Deg2Rad, a1 = 130f * Mathf.Deg2Rad;
+            float ang = Mathf.Atan2(v - cy, u - cx);
+            float d;
+            float rho = Mathf.Sqrt((u - cx) * (u - cx) + (v - cy) * (v - cy));
+            if (ang >= a0 && ang <= a1) d = Mathf.Abs(rho - r);
+            else d = Mathf.Min(Mathf.Sqrt(Mathf.Pow(u - (cx + r * Mathf.Cos(a0)), 2) + Mathf.Pow(v - (cy + r * Mathf.Sin(a0)), 2)),
+                               Mathf.Sqrt(Mathf.Pow(u - (cx + r * Mathf.Cos(a1)), 2) + Mathf.Pow(v - (cy + r * Mathf.Sin(a1)), 2)));
+            float px = cx + r * Mathf.Cos(a1), py = cy + r * Mathf.Sin(a1);                        // arrow head at the start of the arc
+            float rx = Mathf.Sin(a1), ry = -Mathf.Cos(a1);                                         // direction back along the arc (clockwise tangent)
+            float c = Mathf.Cos(0.75f), sn = Mathf.Sin(0.75f), L = 0.15f;
+            float h1x = px + L * (rx * c - ry * sn), h1y = py + L * (rx * sn + ry * c);
+            float h2x = px + L * (rx * c + ry * sn), h2y = py + L * (-rx * sn + ry * c);
+            return Mathf.Clamp01(Stroke(d, 0.075f) + Stroke(Seg(u, v, px, py, h1x, h1y), 0.075f) + Stroke(Seg(u, v, px, py, h2x, h2y), 0.075f));
+        }
+
+        static Sprite MakeIcon(Func<float, float, float> coverage)
+        {
+            const int size = 96;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float a = 0f;
+                    for (int sy = 0; sy < 2; sy++)
+                        for (int sx = 0; sx < 2; sx++) a += Mathf.Clamp01(coverage((x + (sx + 0.5f) / 2f) / size, (y + (sy + 0.5f) / 2f) / size));
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a / 4f * 255f));
+                }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
         /// <summary>Wide letter-spacing for a monospace font: one space between letters, three between words.</summary>
@@ -132,6 +186,8 @@ namespace Arrows.Game
         readonly float _baseY;
         public Action Clicked;
         public bool Pressed { get; private set; }
+        public bool Enabled { get; private set; } = true;
+        Image _icon; float _iconSize;
 
         public UiButton(Transform parent, string name, float x, float y, float w, float h, string label, int fontSize)
         {
@@ -147,7 +203,44 @@ namespace Arrows.Game
         readonly RectTransform _faceFace;
         readonly int _fontSize;
 
-        public void SetLabel(string label) { string tracked = UiKit.Track(label, _fontSize); if (_text.text != tracked) _text.text = tracked; }
+        public void SetLabel(string label) { string tracked = UiKit.Track(label, _fontSize); if (_text.text != tracked) { _text.text = tracked; LayoutIcon(); } }
+
+        /// <summary>Adds a line icon. With <paramref name="beforeLabel"/> the icon and the label are centred together (icon left of the text); without, the icon is centred.</summary>
+        public void SetIcon(Sprite sprite, float size, bool beforeLabel)
+        {
+            if (_icon == null)
+            {
+                _icon = UiKit.Box(Root, "Icon", 0, 0, size, size, UiKit.Cream, false);
+                _icon.transform.SetSiblingIndex(Root.childCount - 1);
+            }
+            _icon.sprite = sprite; _iconSize = size; _iconBefore = beforeLabel;
+            LayoutIcon();
+        }
+        bool _iconBefore;
+
+        void LayoutIcon()
+        {
+            if (_icon == null) return;
+            float w = Root.sizeDelta.x, h = Root.sizeDelta.y;
+            var irt = _icon.rectTransform; irt.sizeDelta = new Vector2(_iconSize, _iconSize);
+            if (!_iconBefore) { irt.anchoredPosition = new Vector2((w - _iconSize) * 0.5f, -(h - _iconSize) * 0.5f); return; }
+            const float gap = 18f;
+            float tw = _text.preferredWidth;
+            float left = (w - (_iconSize + gap + tw)) * 0.5f;
+            irt.anchoredPosition = new Vector2(left, -(h - _iconSize) * 0.5f);
+            _text.alignment = TextAnchor.MiddleLeft;
+            _label.sizeDelta = new Vector2(tw + 20f, h);
+            _label.anchoredPosition = new Vector2(left + _iconSize + gap, _label.anchoredPosition.y);
+        }
+
+        /// <summary>Greyed out (no response to taps) or normal.</summary>
+        public void SetEnabled(bool on)
+        {
+            if (Enabled == on) return;
+            Enabled = on;
+            var c = on ? UiKit.Cream : new Color(UiKit.Cream.r, UiKit.Cream.g, UiKit.Cream.b, 0.32f);
+            _text.color = c; if (_icon != null) _icon.color = c;
+        }
         public void SetVisible(bool v) { if (Root.gameObject.activeSelf != v) Root.gameObject.SetActive(v); }
 
         public bool Contains(Vector2 screen) => Root.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(Root, screen, null);
@@ -159,7 +252,8 @@ namespace Arrows.Game
             float d = pressed ? 2f : 0f;
             _face.anchoredPosition = new Vector2(0, -d);
             _faceFace.anchoredPosition = new Vector2(2, -2 - d);
-            _label.anchoredPosition = new Vector2(0, -d);
+            _label.anchoredPosition = new Vector2(_label.anchoredPosition.x, -d);
+            if (_icon != null) _icon.rectTransform.anchoredPosition = new Vector2(_icon.rectTransform.anchoredPosition.x, _icon.rectTransform.anchoredPosition.y + (pressed ? -2f : 2f));
             _shadow.anchoredPosition = new Vector2(0, -(pressed ? 4f : 7f));
         }
     }

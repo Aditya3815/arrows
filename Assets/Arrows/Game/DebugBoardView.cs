@@ -48,6 +48,7 @@ namespace Arrows.Game
         }
 
         public void SetReducedMotion(bool on) { _reduced = on; }
+        public void Restore(int arrowId) { var c = _cables[arrowId]; c.State = St.Idle; }
         public void StartSlide(int arrowId, SlidePlan plan) { var c = _cables[arrowId]; c.State = St.Sliding; c.Plan = plan; }
         public void StartBump(int arrowId, int gap, int[] blockers, double tapMs)
         {

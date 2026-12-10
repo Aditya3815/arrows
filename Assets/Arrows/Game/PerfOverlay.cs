@@ -40,11 +40,13 @@ namespace Arrows.Game
         int _skip;
         bool _eventThisFrame;
         public string Extra = "";
+        /// <summary>Whether the text is drawn. Measuring and logging go on either way, so a hidden overlay still produces ARROWS_PERF lines.</summary>
+        public bool Visible { get => _text.gameObject.activeSelf; set => _text.gameObject.SetActive(value); }
 
         public PerfOverlay(Transform canvas)
         {
             UiKit.Init();
-            _text = UiKit.Label(canvas, "Perf", 20, 1262, 740, 220, 20, UiKit.Hex("#9aa3ad"), TextAnchor.UpperLeft, "perf...");
+            _text = UiKit.Label(canvas, "Perf", 20, 1330, 740, 160, 18, UiKit.Hex("#9aa3ad"), TextAnchor.UpperLeft, "perf...");
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
             _logPath = Path.Combine(Application.persistentDataPath, "perf.txt");
             try { File.WriteAllText(_logPath, "ARROWS M2 | " + SystemInfo.deviceModel + " | " + SystemInfo.graphicsDeviceType + " | dev build " + Debug.isDebugBuild + "\n"); } catch { }

@@ -13,14 +13,12 @@ namespace Arrows.Game
     /// </summary>
     public sealed class GameController : MonoBehaviour
     {
-        // standard levels use these palette entries (metal is the tip colour, so it is not a cable colour); shape levels a warm subset
-        static readonly int[] StandardColours = { 0, 1, 2, 3, 4 };
-        static readonly int[] ShapeColours = { Palette.RampBase, Palette.RampBase + 1, Palette.RampBase + 2, Palette.RampBase + 3 };
         const float PickRadius = 0.85f;
+        const string ProgressKey = "arrows.level_index";
 
         MotionTuning _tuning = new MotionTuning();
         BoardStage _stage; IBoardView _view; Hud _hud; AudioDirector _director; AudioPlayer _audio; ITelemetry _telemetry; PerfOverlay _perf;
-        Level[] _levels; string[] _titles; string[] _subtitles; int[][] _palettes;
+        IReadOnlyList<LevelEntry> _levels;
         int _levelIndex; GameSession _session;
         double _clockMs; double _frozenUntilReal; bool _viewIsDebug;
         double _levelStartMs; bool _levelEnded;
@@ -35,7 +33,7 @@ namespace Arrows.Game
         public GameSession Session => _session;
         public double Clock => _clockMs;
         public int LevelIndex => _levelIndex;
-        public int LevelCount => _levels.Length;
+        public int LevelCount => _levels.Count;
         public bool Frozen => Time.realtimeSinceStartupAsDouble < _frozenUntilReal;
         public IBoardView View => _view;
 
@@ -51,20 +49,23 @@ namespace Arrows.Game
             UiKit.Init();
             TuningPanel.Load(_tuning);
 
-            LoadLevels();
+            _levels = LevelCatalog.Playlist();
             _stage = BoardStage.Create(transform);
             _telemetry = GameTelemetry.Create();
             _director = new AudioDirector(new SeededRandom(20241210));
             _audio = new AudioPlayer(transform, _director);
             _hud = new Hud(transform, _tuning, TuningPanel.FilePath);
-            _hud.HintPressed += OnHint; _hud.SwitchPressed += OnSwitch; _hud.CardPressed += OnCardButton;
+            _hud.HintPressed += OnHint; _hud.UndoPressed += OnUndo; _hud.CardPressed += OnCardButton;
+            _hud.DevLoadLevel += i => LoadLevel(i);
+            _hud.DevPerfToggled += on => { if (_perf != null) _perf.Visible = on; };
             _hud.UiTapped += () => { Sound(SoundEvent.UiTap); Haptics.Perform(HapticKind.Tick); _perf?.MarkEvent(); };
             GameSettings.Changed += OnSettingsChanged;
-            if (Debug.isDebugBuild) _perf = new PerfOverlay(_hud.Canvas.transform);
+            if (Debug.isDebugBuild) { _perf = new PerfOverlay(_hud.Canvas.transform); _perf.Visible = LaunchArgs.Get("perf") == "on" || !string.IsNullOrEmpty(LaunchArgs.Get("autoplay")); }
 
+            // start level: --level <1-based number or key> for tests, otherwise where the player left off (PlayerPrefs)
+            int start = Mathf.Clamp(PlayerPrefs.GetInt(ProgressKey, 0), 0, _levels.Count - 1);
             string levelArg = LaunchArgs.Get("level");
-            int start = 0;
-            if (!string.IsNullOrEmpty(levelArg)) start = levelArg.StartsWith("d", StringComparison.OrdinalIgnoreCase) || levelArg == "1" ? 1 : 0;
+            if (!string.IsNullOrEmpty(levelArg)) start = IndexOf(levelArg, start);
             string auto = LaunchArgs.Get("autoplay");
             if (!string.IsNullOrEmpty(auto)) _auto = new AutoplayDriver(this, auto == "shots");
             if (LaunchArgs.Get("view") == "debug") GameSettings.DebugView = true;
@@ -79,17 +80,11 @@ namespace Arrows.Game
             foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) l.gameObject.SetActive(false);
         }
 
-        void LoadLevels()
+        int IndexOf(string arg, int fallback)
         {
-            var pack = LevelLoader.LoadPack(Resources.Load<TextAsset>("Levels/levels").text);
-            var shapes = LevelLoader.LoadPack(Resources.Load<TextAsset>("Levels/levels-shape").text);
-            int near = LevelPick.ClosestToCableCount(pack, 11);
-            int dog = 0; for (int i = 0; i < shapes.Length; i++) if (shapes[i].Name.IndexOf("Dog", StringComparison.OrdinalIgnoreCase) >= 0) dog = i;
-            _levels = new[] { pack[near], shapes[dog] };
-            _titles = new[] { pack[near].Name, "Level " + (shapes[dog].Name) };
-            _titles[1] = shapes[dog].Name;
-            _subtitles = new[] { "", "Shape" };
-            _palettes = new[] { StandardColours, ShapeColours };
+            if (int.TryParse(arg, out int n) && n >= 1 && n <= _levels.Count) return n - 1;
+            for (int i = 0; i < _levels.Count; i++) if (string.Equals(_levels[i].Key, arg, StringComparison.OrdinalIgnoreCase)) return i;
+            return fallback;
         }
 
         // ------------------------------------------------------------------ levels
@@ -97,13 +92,13 @@ namespace Arrows.Game
         public void LoadLevel(int index)
         {
             if (_session != null && !_levelEnded) EndLevel("quit");
+            index = ((index % _levels.Count) + _levels.Count) % _levels.Count;
             _levelIndex = index;
-            var level = _levels[index];
+            PlayerPrefs.SetInt(ProgressKey, index); PlayerPrefs.Save();
+            var entry = _levels[index];
+            var level = entry.Level;
             _session = new GameSession(level, _tuning);
             _plans.Clear(); _scheduled.Clear();
-            var assigned = CableColors.Assign(level, _palettes[index].Length);
-            var colours = new int[assigned.Length];
-            for (int i = 0; i < colours.Length; i++) colours[i] = _palettes[index][assigned[i]];
 
             bool wantDebug = GameSettings.DebugView;
             if (_view == null || wantDebug != _viewIsDebug)
@@ -113,13 +108,14 @@ namespace Arrows.Game
                 _viewIsDebug = wantDebug;
             }
             _view.SetReducedMotion(GameSettings.ReducedMotion);
-            _view.SetLevel(level, _session.State.Alive, colours, _tuning);
-            _hud.SetLevel(_titles[index], _subtitles[index], _session.CablesLeft, _session.State.Hearts, _session.HintsLeft, "GO · " + _titles[1 - index].ToUpperInvariant());
+            _view.SetLevel(level, _session.State.Alive, entry.Colours, _tuning);
+            _hud.SetLevel(entry.Title, entry.Subtitle, _session.CablesLeft, _session.State.Hearts, _session.HintsLeft);
+            _hud.SetLevelPicker(_levels.Count, index);
             _lastPhase = SessionPhase.Playing; _shownHint = -1; _levelEnded = false;
             _levelStartMs = _clockMs;
             _telemetry.LevelStart(level.Name, level.Hearts);
             _perf?.MarkEvent();
-            Debug.Log("ARROWS_LEVEL " + level.Name + " cables=" + level.Arrows.Length + " " + level.W + "x" + level.H + " view=" + _view.Name);
+            Debug.Log("ARROWS_LEVEL " + entry.Title + " (" + level.Name + ") cables=" + level.Arrows.Length + " " + level.W + "x" + level.H + " view=" + _view.Name);
         }
 
         void EndLevel(string outcome)
@@ -141,13 +137,21 @@ namespace Arrows.Game
             _perf?.MarkEvent();
         }
 
-        void OnSwitch() { LoadLevel(1 - _levelIndex); }
+        void OnUndo()
+        {
+            int id = _session.Undo(_clockMs);
+            if (id < 0) return;
+            _view.Restore(id);
+            _telemetry.UndoUsed(_session.Level.Name, id, _session.UndoDepth);
+            _hud.SetCablesLeft(_session.CablesLeft); _hud.SetProgress((float)_session.Progress);
+            _perf?.MarkEvent();
+        }
 
         void OnCardButton()
         {
-            // cleared: the other level; failed: try the same one again
+            // cleared: the next level of the play-list (wraps after the last); failed: try the same one again
             bool won = _session.Phase == SessionPhase.Cleared;
-            LoadLevel(won ? 1 - _levelIndex : _levelIndex);
+            LoadLevel(won ? _levelIndex + 1 : _levelIndex);
         }
 
         void OnSettingsChanged()
@@ -157,16 +161,13 @@ namespace Arrows.Game
             if (GameSettings.DebugView != _viewIsDebug && _session != null)
             {
                 // swap the view in place, keeping the game: redraw the cables that are still on the board
-                int index = _levelIndex;
-                var level = _levels[index];
-                var assigned = CableColors.Assign(level, _palettes[index].Length);
-                var colours = new int[assigned.Length];
-                for (int i = 0; i < colours.Length; i++) colours[i] = _palettes[index][assigned[i]];
+                var entry = _levels[_levelIndex];
+                var level = entry.Level;
                 _view.Dispose();
                 _viewIsDebug = GameSettings.DebugView;
                 _view = _viewIsDebug ? (IBoardView)new DebugBoardView(_stage) : new Board3DView(_stage);
                 _view.SetReducedMotion(GameSettings.ReducedMotion);
-                _view.SetLevel(level, _session.State.Alive, colours, _tuning);
+                _view.SetLevel(level, _session.State.Alive, entry.Colours, _tuning);
                 _plans.Clear();
             }
         }
@@ -204,6 +205,7 @@ namespace Arrows.Game
 
             _hud.SetProgress((float)_session.Progress);
             _hud.SetCablesLeft(_session.CablesLeft);
+            _hud.SetUndoEnabled(_session.CanUndo(now));
             _hud.Update();
             if (_perf != null) { _perf.Extra = "view " + _view.Name + "  moving " + _view.MovingCount; _perf.EndFrame(); }
         }

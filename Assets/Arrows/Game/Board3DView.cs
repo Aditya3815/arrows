@@ -349,6 +349,16 @@ namespace Arrows.Game
 
         public void SetReducedMotion(bool on) { _reduced = on; }
 
+        public void Restore(int arrowId)
+        {
+            var c = _cables[arrowId];
+            c.Alive = true; c.State = St.Idle; c.Hint = false; c.ShudderStart = -1;
+            c.Go.transform.localPosition = Vector3.zero; c.ShadowGo.transform.localPosition = Vector3.zero;
+            c.Go.SetActive(true); c.ShadowGo.SetActive(true); c.GrooveGo.SetActive(true);
+            c.Body.SetFloat("_Brightness", _failed ? 0.55f : 1f);
+            Rest(c);
+        }
+
         public void StartSlide(int arrowId, SlidePlan plan)
         {
             var c = _cables[arrowId];

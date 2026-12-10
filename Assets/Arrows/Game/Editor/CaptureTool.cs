@@ -61,7 +61,7 @@ namespace Arrows.GameEditor
                 var session = new GameSession(entry.Level, tuning);
                 var view = new Board3DView(stage);
                 view.SetLevel(entry.Level, session.State.Alive, entry.Colours, tuning);
-                hud.SetLevel(entry.Title, entry.Subtitle, session.CablesLeft, 3, 3, entry.NextLabel);
+                hud.SetLevel(entry.Title, entry.Subtitle, session.CablesLeft, 3, 3);
                 string prefix = Path.Combine(dir, key + "_" + W + "x" + H + "_");
                 float cellPx = H / (2f * stage.Camera.orthographicSize);
                 var inv = System.Globalization.CultureInfo.InvariantCulture;

@@ -7,37 +7,51 @@ using UnityEngine.UI;
 namespace Arrows.Game
 {
     /// <summary>
-    /// The HUD, built from code on a 780 x 1688 reference canvas: hearts, title, cables left, level progress, hint and switch buttons, a settings
-    /// panel (sound, haptics, reduced motion; dev: view switch, tuning sliders) and the quiet end-of-level card. Dark theme only, mono caps with wide
-    /// tracking. Pointer events come from <see cref="GameController"/> (no EventSystem), so a HUD press never reaches the board.
+    /// The HUD, built from code on a 780 x 1688 reference canvas, laid out like the mockups: back button top left, title and "N CABLES LEFT" in the
+    /// middle, hint bulb top right, a thin progress bar under the plate, UNDO and HINT at the bottom. Hearts (not in the mockups) sit under the
+    /// bar. Back opens the player menu (sound, haptics, reduced motion); a 800 ms long press on the title opens the hidden dev menu (view switch,
+    /// motion tuning, perf overlay, level picker). Dark theme only, mono caps with wide tracking, procedural icons. Pointer events come from
+    /// <see cref="GameController"/> (no EventSystem), so a HUD press never reaches the board.
     /// </summary>
     public sealed class Hud
     {
         public const float RefW = 780f, RefH = 1688f;
+        public const float DevLongPressSeconds = 0.8f;
 
         public Canvas Canvas { get; }
-        public event Action HintPressed, SwitchPressed, CardPressed, UiTapped;
+        public event Action HintPressed, UndoPressed, CardPressed, UiTapped;
+        /// <summary>Dev menu: load the level at this play-list index.</summary>
+        public event Action<int> DevLoadLevel;
+        /// <summary>Dev menu: the perf overlay was switched on or off.</summary>
+        public event Action<bool> DevPerfToggled;
 
         readonly Transform _root;
-        readonly UiButton _hint, _switch, _settings;
+        readonly UiButton _back, _bulb, _undo, _hint;
         readonly Image[] _hearts = new Image[3];
         readonly int[] _heartState = new int[3];      // 0 full, 1 cracking, 2 empty
         readonly int[] _crackFrames = new int[3];
-        readonly Text _title, _sub, _hintText;
-        readonly RectTransform _fill;
-        const float BarX = 170f, BarY = 1254f, BarW = 440f;
+        readonly Text _title, _sub;
+        readonly RectTransform _fill, _titleHit;
+        public const float BarX = 169f, BarY = 1224f, BarW = 440f, BarH = 7f;
 
-        // settings panel
-        readonly GameObject _settingsPanel;
-        readonly UiButton _soundBtn, _hapticsBtn, _reducedBtn, _viewBtn, _tuningBtn, _closeSettings;
+        // player menu (back button)
+        readonly GameObject _menuPanel;
+        readonly UiButton _soundBtn, _hapticsBtn, _reducedBtn, _closeMenu;
+        // hidden dev menu
+        readonly GameObject _devPanel;
+        readonly UiButton _viewBtn, _tuningBtn, _perfBtn, _prevLevel, _nextLevel, _loadLevel, _closeDev;
+        readonly Text _levelPick;
         readonly TuningPanel _tuningPanel;
+        int _pickIndex, _levelCount = 1; bool _perfOn;
         // card
         readonly GameObject _card; readonly Text _cardTitle, _cardDetail; readonly UiButton _cardButton;
 
         UiButton _pressed;
-        string _lastTitle, _lastSub; int _lastLeft = -1, _lastHints = -1; float _lastProgress = -1f;
+        string _lastTitle; int _lastLeft = -1, _lastHints = -1; float _lastProgress = -1f;
+        string _titleSub = "";
+        float _titlePressAt = -1f; bool _devOpened;
 
-        public bool ModalOpen => _settingsPanel.activeSelf || _tuningPanel.Visible || _card.activeSelf;
+        public bool ModalOpen => _menuPanel.activeSelf || _devPanel.activeSelf || _tuningPanel.Visible || _card.activeSelf;
 
         public Hud(Transform parent, MotionTuning tuning, string tuningPath)
         {
@@ -51,50 +65,69 @@ namespace Arrows.Game
             scaler.referenceResolution = new Vector2(RefW, RefH); scaler.matchWidthOrHeight = 0.5f;
             _root = go.transform;
 
-            // top row: hearts, title, settings
-            var pill = UiKit.Rect(_root, "HeartsPill", 40, 112, 172, 88);
-            UiKit.Box(pill, "Shadow", 0, 6, 172, 88, new Color(0, 0, 0, 0.5f), true);
-            UiKit.Box(pill, "Frame", 0, 0, 172, 88, UiKit.Frame, true);
-            UiKit.Box(pill, "Face", 2, 2, 168, 84, UiKit.Hex("#232930"), true);
-            for (int i = 0; i < 3; i++)
-            {
-                _hearts[i] = UiKit.Box(pill, "Heart" + i, 16 + i * 52, 22, 44, 44, Color.white, false);
-                _hearts[i].sprite = UiKit.HeartFull;
-            }
+            // top row: back, title + cables left, hint bulb (rects measured on the mockups)
+            _back = new UiButton(_root, "Back", 40, 112, 87, 88, "", 20);
+            _back.SetIcon(UiKit.IconBack, 46, false);
+            _bulb = new UiButton(_root, "Bulb", 653, 112, 87, 88, "", 20);
+            _bulb.SetIcon(UiKit.IconBulb, 46, false);
             _title = UiKit.Label(_root, "Title", 190, 108, 400, 50, 32, UiKit.Cream, TextAnchor.MiddleCenter);
-            _sub = UiKit.Label(_root, "Sub", 190, 160, 400, 36, 20, UiKit.Dim, TextAnchor.MiddleCenter);
-            _settings = new UiButton(_root, "Settings", 653, 112, 87, 88, "SET", 20);
+            _sub = UiKit.Label(_root, "Sub", 140, 160, 500, 36, 20, UiKit.Dim, TextAnchor.MiddleCenter);
+            _titleHit = UiKit.Rect(_root, "TitleHit", 190, 100, 400, 100);
 
-            // progress
-            UiKit.Box(_root, "BarTrack", BarX, BarY, BarW, 10, UiKit.BoardCol, true);
-            var fill = UiKit.Box(_root, "BarFill", BarX, BarY, 0, 10, UiKit.Ochre, true);
+            // progress bar under the plate, ochre fill
+            UiKit.Box(_root, "BarTrack", BarX, BarY, BarW, BarH, UiKit.BoardCol, true);
+            var fill = UiKit.Box(_root, "BarFill", BarX, BarY, 0, BarH, UiKit.Ochre, true);
             _fill = fill.rectTransform;
 
+            // hearts under the bar
+            for (int i = 0; i < 3; i++)
+            {
+                _hearts[i] = UiKit.Box(_root, "Heart" + i, 336 + i * 48, 1262, 36, 36, Color.white, false);
+                _hearts[i].sprite = UiKit.HeartFull;
+            }
+
             // bottom buttons
-            _switch = new UiButton(_root, "Switch", 40, 1500, 337, 108, "SWITCH", 26);
+            _undo = new UiButton(_root, "Undo", 40, 1500, 337, 108, "UNDO", 28);
+            _undo.SetIcon(UiKit.IconUndo, 44, true);
             _hint = new UiButton(_root, "Hint", 402, 1500, 338, 108, "HINT", 28);
-            _hintText = null;
+            _hint.SetIcon(UiKit.IconBulb, 44, true);
 
-            _settings.Clicked = OpenSettings;
-            _switch.Clicked = () => SwitchPressed?.Invoke();
+            _back.Clicked = OpenMenu;
+            _bulb.Clicked = () => HintPressed?.Invoke();
             _hint.Clicked = () => HintPressed?.Invoke();
+            _undo.Clicked = () => UndoPressed?.Invoke();
+            _undo.SetEnabled(false);
 
-            // settings panel
-            _settingsPanel = Panel("SettingsPanel", 90, 300, 600, 860, "SETTINGS", out var sp);
-            _soundBtn = new UiButton(sp, "Sound", 30, 120, 540, 84, "SOUND", 24);
-            _hapticsBtn = new UiButton(sp, "Haptics", 30, 224, 540, 84, "HAPTICS", 24);
-            _reducedBtn = new UiButton(sp, "Reduced", 30, 328, 540, 84, "REDUCED MOTION", 24);
-            _viewBtn = new UiButton(sp, "View", 30, 432, 540, 84, "VIEW", 24);
-            _tuningBtn = new UiButton(sp, "Tuning", 30, 536, 540, 84, "MOTION TUNING", 24);
-            _closeSettings = new UiButton(sp, "Close", 30, 700, 540, 84, "CLOSE", 24);
-            _viewBtn.SetVisible(Debug.isDebugBuild); _tuningBtn.SetVisible(Debug.isDebugBuild);
-            _soundBtn.Clicked = () => { GameSettings.Sound = !GameSettings.Sound; RefreshSettings(); };
-            _hapticsBtn.Clicked = () => { GameSettings.Haptics = !GameSettings.Haptics; RefreshSettings(); };
-            _reducedBtn.Clicked = () => { GameSettings.ReducedMotion = !GameSettings.ReducedMotion; RefreshSettings(); };
-            _viewBtn.Clicked = () => { GameSettings.DebugView = !GameSettings.DebugView; RefreshSettings(); };
-            _tuningBtn.Clicked = () => { _settingsPanel.SetActive(false); _tuningPanel.Show(); };
-            _closeSettings.Clicked = () => _settingsPanel.SetActive(false);
-            _settingsPanel.SetActive(false);
+            // player menu
+            _menuPanel = Panel("MenuPanel", 90, 380, 600, 640, "MENU", out var mp);
+            _soundBtn = new UiButton(mp, "Sound", 30, 120, 540, 84, "SOUND", 24);
+            _hapticsBtn = new UiButton(mp, "Haptics", 30, 224, 540, 84, "HAPTICS", 24);
+            _reducedBtn = new UiButton(mp, "Reduced", 30, 328, 540, 84, "REDUCED MOTION", 24);
+            _closeMenu = new UiButton(mp, "Close", 30, 500, 540, 84, "CLOSE", 24);
+            _soundBtn.Clicked = () => { GameSettings.Sound = !GameSettings.Sound; RefreshMenu(); };
+            _hapticsBtn.Clicked = () => { GameSettings.Haptics = !GameSettings.Haptics; RefreshMenu(); };
+            _reducedBtn.Clicked = () => { GameSettings.ReducedMotion = !GameSettings.ReducedMotion; RefreshMenu(); };
+            _closeMenu.Clicked = () => _menuPanel.SetActive(false);
+            _menuPanel.SetActive(false);
+
+            // hidden dev menu
+            _devPanel = Panel("DevPanel", 90, 300, 600, 860, "DEV", out var dp);
+            _viewBtn = new UiButton(dp, "View", 30, 120, 540, 84, "VIEW", 24);
+            _tuningBtn = new UiButton(dp, "Tuning", 30, 224, 540, 84, "MOTION TUNING", 24);
+            _perfBtn = new UiButton(dp, "Perf", 30, 328, 540, 84, "PERF OVERLAY", 24);
+            _prevLevel = new UiButton(dp, "Prev", 30, 472, 110, 84, "<", 28);
+            _levelPick = UiKit.Label(dp, "Pick", 150, 472, 300, 84, 24, UiKit.Cream, TextAnchor.MiddleCenter);
+            _nextLevel = new UiButton(dp, "Next", 460, 472, 110, 84, ">", 28);
+            _loadLevel = new UiButton(dp, "Load", 30, 576, 540, 84, "LOAD LEVEL", 24);
+            _closeDev = new UiButton(dp, "Close", 30, 740, 540, 84, "CLOSE", 24);
+            _viewBtn.Clicked = () => { GameSettings.DebugView = !GameSettings.DebugView; RefreshDev(); };
+            _tuningBtn.Clicked = () => { _devPanel.SetActive(false); _tuningPanel.Show(); };
+            _perfBtn.Clicked = () => { _perfOn = !_perfOn; DevPerfToggled?.Invoke(_perfOn); RefreshDev(); };
+            _prevLevel.Clicked = () => { _pickIndex = (_pickIndex + _levelCount - 1) % _levelCount; RefreshDev(); };
+            _nextLevel.Clicked = () => { _pickIndex = (_pickIndex + 1) % _levelCount; RefreshDev(); };
+            _loadLevel.Clicked = () => { _devPanel.SetActive(false); DevLoadLevel?.Invoke(_pickIndex); };
+            _closeDev.Clicked = () => _devPanel.SetActive(false);
+            _devPanel.SetActive(false);
 
             _tuningPanel = new TuningPanel(_root, tuning, tuningPath);
 
@@ -105,7 +138,7 @@ namespace Arrows.Game
             _cardButton = new UiButton(cp, "CardButton", 90, 230, 340, 88, "NEXT", 26);
             _cardButton.Clicked = () => CardPressed?.Invoke();
             _card.SetActive(false);
-            RefreshSettings();
+            RefreshMenu();
         }
 
         GameObject Panel(string name, float x, float y, float w, float h, string title, out Transform content)
@@ -124,27 +157,36 @@ namespace Arrows.Game
             return go;
         }
 
-        void OpenSettings() { RefreshSettings(); _settingsPanel.SetActive(true); }
+        void OpenMenu() { RefreshMenu(); _menuPanel.SetActive(true); }
+        void OpenDev() { RefreshDev(); _devPanel.SetActive(true); }
 
-        void RefreshSettings()
+        void RefreshMenu()
         {
             _soundBtn.SetLabel("SOUND  " + (GameSettings.Sound ? "ON" : "OFF"));
             _hapticsBtn.SetLabel("HAPTICS  " + (GameSettings.Haptics ? "ON" : "OFF"));
             _reducedBtn.SetLabel("REDUCED MOTION  " + (GameSettings.ReducedMotion ? "ON" : "OFF"));
+        }
+
+        void RefreshDev()
+        {
             _viewBtn.SetLabel("VIEW  " + (GameSettings.DebugView ? "DEBUG" : "3D"));
+            _perfBtn.SetLabel("PERF OVERLAY  " + (_perfOn ? "ON" : "OFF"));
+            _levelPick.text = UiKit.Track("LEVEL " + (_pickIndex + 1) + " / " + _levelCount, 24);
         }
 
         // ---------------------------------------------------------------- state from the controller
 
-        public void SetLevel(string title, string subtitle, int cablesLeft, int hearts, int hintsLeft, string switchLabel)
+        /// <summary>Title is the full text ("LEVEL 24"); subtitle is "" or the shape name ("DOG"), shown as "DOG · 35 CABLES LEFT".</summary>
+        public void SetLevel(string title, string subtitle, int cablesLeft, int hearts, int hintsLeft)
         {
-            _lastTitle = null; _lastSub = null; _lastLeft = -1; _lastHints = -1; _lastProgress = -1f;
-            SetTitle(title); _titleSub = subtitle;
+            _lastTitle = null; _lastLeft = -1; _lastHints = -1; _lastProgress = -1f;
+            SetTitle(title); _titleSub = subtitle ?? "";
             SetCablesLeft(cablesLeft); SetHearts(hearts, false); SetHints(hintsLeft); SetProgress(0f);
-            _switch.SetLabel(switchLabel);
             _card.SetActive(false);
         }
-        string _titleSub = "";
+
+        /// <summary>The dev level picker: how many levels there are and which one is playing.</summary>
+        public void SetLevelPicker(int count, int current) { _levelCount = Mathf.Max(1, count); _pickIndex = Mathf.Clamp(current, 0, _levelCount - 1); }
 
         void SetTitle(string t) { string tr = UiKit.Track(t.ToUpperInvariant(), 32); if (tr != _lastTitle) { _lastTitle = tr; _title.text = tr; } }
 
@@ -152,8 +194,7 @@ namespace Arrows.Game
         {
             if (n == _lastLeft) return;
             _lastLeft = n;
-            string s = UiKit.Track((_titleSub.Length > 0 ? _titleSub.ToUpperInvariant() + " · " : "") + n +  " LEFT", 20);
-            _sub.text = s;
+            _sub.text = UiKit.Track((_titleSub.Length > 0 ? _titleSub.ToUpperInvariant() + " · " : "") + n + (n == 1 ? " CABLE LEFT" : " CABLES LEFT"), 20);
         }
 
         public void SetHints(int n)
@@ -163,12 +204,14 @@ namespace Arrows.Game
             _hint.SetLabel("HINT · " + n);
         }
 
+        public void SetUndoEnabled(bool on) { _undo.SetEnabled(on); }
+
         public void SetProgress(float p)
         {
             p = Mathf.Clamp01(p);
             if (Mathf.Abs(p - _lastProgress) < 1e-4f) return;
             _lastProgress = p;
-            _fill.sizeDelta = new Vector2(BarW * p, 10f);
+            _fill.sizeDelta = new Vector2(BarW * p, BarH);
         }
 
         /// <summary>Hearts left. A lost heart cracks for two frames, then goes dark (no flash, no shake).</summary>
@@ -202,7 +245,7 @@ namespace Arrows.Game
 
         // ---------------------------------------------------------------- pointer
 
-        List<UiButton> _active = new List<UiButton>(8);
+        readonly List<UiButton> _active = new List<UiButton>(8);
 
         /// <summary>Returns true when the pointer belongs to the HUD (a press on a button/panel, or any press while a panel is open).</summary>
         public bool Pointer(Vector2 pos, bool pressed, bool released, bool down)
@@ -215,9 +258,20 @@ namespace Arrows.Game
             }
 
             _active.Clear();
-            if (_settingsPanel.activeSelf) { _active.Add(_soundBtn); _active.Add(_hapticsBtn); _active.Add(_reducedBtn); _active.Add(_viewBtn); _active.Add(_tuningBtn); _active.Add(_closeSettings); }
+            if (_devPanel.activeSelf) { _active.Add(_viewBtn); _active.Add(_tuningBtn); _active.Add(_perfBtn); _active.Add(_prevLevel); _active.Add(_nextLevel); _active.Add(_loadLevel); _active.Add(_closeDev); }
+            else if (_menuPanel.activeSelf) { _active.Add(_soundBtn); _active.Add(_hapticsBtn); _active.Add(_reducedBtn); _active.Add(_closeMenu); }
             else if (_card.activeSelf) _active.Add(_cardButton);
-            else { _active.Add(_hint); _active.Add(_switch); _active.Add(_settings); }
+            else { _active.Add(_hint); _active.Add(_undo); _active.Add(_back); _active.Add(_bulb); }
+
+            // hidden dev menu: hold the title for 800 ms (only on the plain screen)
+            bool onTitle = !ModalOpen && RectTransformUtility.RectangleContainsScreenPoint(_titleHit, pos, null);
+            if (pressed && onTitle) { _titlePressAt = Time.unscaledTime; _devOpened = false; }
+            if (_titlePressAt >= 0f)
+            {
+                if (released || !down || !onTitle) _titlePressAt = -1f;
+                else if (!_devOpened && Time.unscaledTime - _titlePressAt >= DevLongPressSeconds) { _devOpened = true; _titlePressAt = -1f; OpenDev(); UiTapped?.Invoke(); }
+            }
+            if (onTitle) return true;
 
             UiButton hit = null;
             foreach (var b in _active) if (b.Contains(pos)) { hit = b; break; }
@@ -228,11 +282,15 @@ namespace Arrows.Game
 
         void HandleButton(UiButton hit, Vector2 pos, bool pressed, bool released)
         {
-            if (pressed && hit != null) { _pressed = hit; hit.SetPressed(true); UiTapped?.Invoke(); }
+            if (pressed && hit != null)
+            {
+                _pressed = hit;
+                if (hit.Enabled) { hit.SetPressed(true); UiTapped?.Invoke(); }
+            }
             else if (released && _pressed != null)
             {
                 var p = _pressed; _pressed = null; p.SetPressed(false);
-                if (p.Contains(pos)) p.Clicked?.Invoke();
+                if (p.Enabled && p.Contains(pos)) p.Clicked?.Invoke();
             }
         }
     }
