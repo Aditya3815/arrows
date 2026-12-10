@@ -69,5 +69,25 @@ namespace Arrows.Core.Tests
                 Assert.GreaterOrEqual(ratio, 3.0, c.Name + " " + c.Hex + " on board " + Palette.Board + " is only " + ratio.ToString("F2") + ":1");
             }
         }
+
+        // Reminder for the separate shape-ramp fix. Palette.ShapeRamp does not exist yet, so this looks it up by reflection
+        // (string[] of hex, or NamedColor[]) and fails with a clear message once someone removes [Ignore] before adding it.
+        [Test, Ignore("ramp fix baaki")]
+        public void Adjacent_shape_ramp_steps_have_at_least_1_3_to_1_contrast()
+        {
+            var field = typeof(Palette).GetField("ShapeRamp");
+            Assert.NotNull(field, "Palette.ShapeRamp does not exist yet: add the ramp, then remove [Ignore]");
+            var raw = field.GetValue(null);
+            var hexes = new System.Collections.Generic.List<string>();
+            if (raw is string[] strings) hexes.AddRange(strings);
+            else if (raw is NamedColor[] named) foreach (var n in named) hexes.Add(n.Hex);
+            else Assert.Fail("Palette.ShapeRamp must be string[] or NamedColor[]");
+            Assert.GreaterOrEqual(hexes.Count, 2, "a ramp needs at least two steps");
+            for (int i = 1; i < hexes.Count; i++)
+            {
+                double ratio = Wcag.Ratio(hexes[i - 1], hexes[i]);
+                Assert.GreaterOrEqual(ratio, 1.3, "steps " + (i - 1) + "->" + i + " (" + hexes[i - 1] + ", " + hexes[i] + ") are only " + ratio.ToString("F2") + ":1");
+            }
+        }
     }
 }
