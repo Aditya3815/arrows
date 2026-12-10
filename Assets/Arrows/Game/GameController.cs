@@ -14,7 +14,6 @@ namespace Arrows.Game
     public sealed class GameController : MonoBehaviour
     {
         const float PickRadius = 0.85f;
-        const string ProgressKey = "arrows.level_index";
 
         MotionTuning _tuning = new MotionTuning();
         BoardStage _stage; IBoardView _view; Hud _hud; AudioDirector _director; AudioPlayer _audio; ITelemetry _telemetry; PerfOverlay _perf;
@@ -68,8 +67,8 @@ namespace Arrows.Game
             GameSettings.Changed += OnSettingsChanged;
             if (Debug.isDebugBuild) { _perf = new PerfOverlay(_hud.Canvas.transform); _perf.Visible = LaunchArgs.Get("perf") == "on" || !string.IsNullOrEmpty(LaunchArgs.Get("autoplay")); }
 
-            // start level: --level <1-based number or key> for tests, otherwise where the player left off (PlayerPrefs)
-            int start = Mathf.Clamp(PlayerPrefs.GetInt(ProgressKey, 0), 0, _levels.Count - 1);
+            // start level: --level <1-based number or key> for tests, otherwise the first level the player has not cleared yet (the last one when all are cleared)
+            int start = Mathf.Clamp(_progress.FirstUncleared, 0, _levels.Count - 1);
             string levelArg = LaunchArgs.Get("level");
             if (!string.IsNullOrEmpty(levelArg)) start = IndexOf(levelArg, start);
             string auto = LaunchArgs.Get("autoplay");
@@ -100,7 +99,6 @@ namespace Arrows.Game
             if (_session != null && !_levelEnded) EndLevel("quit");
             index = ((index % _levels.Count) + _levels.Count) % _levels.Count;
             _levelIndex = index;
-            PlayerPrefs.SetInt(ProgressKey, index); PlayerPrefs.Save();
             var entry = _levels[index];
             var level = entry.Level;
             _session = new GameSession(level, _tuning);
@@ -393,7 +391,7 @@ namespace Arrows.Game
                 case SessionPhase.Failed:
                     _view.SetFailed(true);
                     EndLevel("failed");
-                    _hud.ShowCard(false, _session.Level.Name, "AGAIN", -1, _session.CanRevive);
+                    _hud.ShowCard(false, _levels[_levelIndex].Title, "AGAIN", -1, _session.CanRevive);
                     break;
             }
         }

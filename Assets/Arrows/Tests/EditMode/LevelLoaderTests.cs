@@ -58,6 +58,9 @@ namespace Arrows.Core.Tests
             Assert.AreEqual(34f, CableGeometry.HeadLengthPx(showcase), 1f);
             Assert.AreEqual(22.7f, CableGeometry.HeadLengthPx(dog), 1f);
             Assert.AreEqual(32f, CableGeometry.HeadLengthPx(heart), 1f);
+            Assert.AreEqual(33f, 2f * CableGeometry.HeadHalfWidth(showcase) * CableGeometry.CellPx(showcase), 0.5f);
+            Assert.AreEqual(20f, 2f * CableGeometry.HeadHalfWidth(dog) * CableGeometry.CellPx(dog), 0.5f);
+            Assert.AreEqual(31.8f, 2f * CableGeometry.HeadHalfWidth(heart) * CableGeometry.CellPx(heart), 0.5f);
             Assert.AreEqual(22f, CableGeometry.DiameterPx(showcase), 0.5f);
             Assert.AreEqual(17.6f, CableGeometry.DiameterPx(dog), 0.5f);
             Assert.AreEqual(26f, CableGeometry.DiameterPx(heart), 0.5f);

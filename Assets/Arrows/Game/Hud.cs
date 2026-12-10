@@ -165,7 +165,7 @@ namespace Arrows.Game
             _card.SetActive(false);
 
             // level select: a grid of numbered buttons with three stars each (drawn after the card so it covers it)
-            _levelsPanel = Panel("LevelsPanel", 40, 254, 700, 1180, "LEVELS", out var lp);
+            _levelsPanel = Panel("LevelsPanel", 40, 296, 700, 1180, "LEVELS", out var lp);
             for (int i = 0; i < MaxLevelButtons; i++)
             {
                 float x = 30 + (i % LevelCols) * 109, y = 110 + (i / LevelCols) * 124;
