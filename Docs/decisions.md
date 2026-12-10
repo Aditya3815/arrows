@@ -9,3 +9,7 @@ One line per decision: what was chosen, why.
 - Level.MirrorAt uses a W*H char grid built in the constructor (first mirror per cell wins, as JS mirrorAt) — O(1) ray steps instead of scanning the mirror list.
 - Loader throws FormatException on malformed data (unknown dir, bad mirror char, missing field) rather than defaulting — no silent failures; only `hearts` defaults to 3, as the plan says.
 - Rays: `seen` is a bool[W*H*4] per ray, keyed (cell, dir) — same loop rule as JS, no hashing/allocation churn beyond one array; `GeometryOf` is only called at CreateState, never per frame. Mirror cells are part of the ray (as in JS).
+- State/Engine: arrow ids must equal their index (JS indexes `alive[id]`); `CreateState` throws ArgumentException otherwise instead of silently mis-indexing.
+- GameEvent is one readonly struct with factory methods; fields a kind doesn't use are -1 / empty array / null (documented on the type) — keeps the plan's single `GameEvent` shape while being allocation-light and unambiguous.
+- Owner map is an `int[W*H]` (-1 = empty) shared between states (never mutated); only `Alive` is cloned per tap. `State.Alive` stays `bool[]` per the plan; read-only by convention.
+- `FirstObstacleIndex` counts the arrow's own cells as obstacles and returns 0 when none, exactly like JS — needed for blocked taps caused by self-hit/loop, where `Blockers` is empty.
