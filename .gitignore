@@ -1,0 +1,40 @@
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/.vs/
+/.vscode/
+/.idea/
+/.superpowers/
+
+# Generated IDE files
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.pidb
+*.booproj
+.vsconfig
+
+# Build outputs
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# Crash / debug
+sysinfo.txt
+crashlytics-build.properties
+*.pdb
+*.mdb
+
+# OS
+.DS_Store
+Thumbs.db
