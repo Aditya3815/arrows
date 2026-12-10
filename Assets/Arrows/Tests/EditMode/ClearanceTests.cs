@@ -78,11 +78,14 @@ namespace Arrows.Core.Tests
             double release = schedule.ReleaseTimeMs(new Cell(2, 1));          // B's tail leaves (2,1): 330 ms
             Assert.AreEqual(330, release, 1e-6);
             var a = schedule.Start(level, level.Arrows[1], 0);
-            // A (body 2) may enter (2,1), its trace index 3, only once advance > 3 - 2 + 0.5 = 1.5. Alone it would get there at 80 + 193.6 ms.
-            Assert.AreEqual(1.5, a.AdvanceAt(273.7), 1e-9, "stopped on the cell's edge");
-            Assert.AreEqual(1.5, a.AdvanceAt(300), 1e-9, "still holding");
-            Assert.AreEqual(1.5, a.AdvanceAt(330), 1e-9, "released at 330 ms");
-            Assert.AreEqual(1.5 + 0.4, a.AdvanceAt(330 + 100), 1e-9, "restarts from rest: 1/2 a t^2");
+            // A (body 2) may enter (2,1), its trace index 3, only once advance > 3 - 2 + 0.5 = 1.5, and its head tip needs HeadMargin more room,
+            // so it holds at 1.5 - HeadMargin. Alone it would get there a little later than that.
+            double hold = 1.5 - ClearanceSchedule.HeadMargin;
+            double reach = 80 + 1000 * Math.Sqrt(2 * hold / 80);
+            Assert.AreEqual(hold, a.AdvanceAt(reach + 0.5), 1e-9, "stopped short of the cell's edge, tip clear of the crossing tube");
+            Assert.AreEqual(hold, a.AdvanceAt(300), 1e-9, "still holding");
+            Assert.AreEqual(hold, a.AdvanceAt(330), 1e-9, "released at 330 ms");
+            Assert.AreEqual(hold + 0.4, a.AdvanceAt(330 + 100), 1e-9, "restarts from rest: 1/2 a t^2");
             Assert.Greater(a.FinishMs, b.FinishMs - 1000);                    // sanity: it still finishes
             double alone = new ClearanceSchedule(new MotionTuning()).Start(level, level.Arrows[1], 0).FinishMs;
             Assert.Greater(a.FinishMs, alone, "the wait costs time");

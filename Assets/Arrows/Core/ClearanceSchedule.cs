@@ -95,6 +95,13 @@ namespace Arrows.Core
     /// </summary>
     public sealed class ClearanceSchedule
     {
+        /// <summary>
+        /// How much earlier than the cell's near edge a head stops while it waits. The head tip reaches <see cref="CableGeometry.HeadLength"/> beyond
+        /// the head's centre and the cable ahead may still have its tail centre right on that edge, so the tip has to stay one radius short of it.
+        /// Checked at 1 ms steps by NoCableThroughBodyTests.
+        /// </summary>
+        public const double HeadMargin = CableGeometry.HeadLength + CableGeometry.Radius;
+
         readonly MotionTuning _tuning;
         readonly Dictionary<Cell, double> _release = new Dictionary<Cell, double>();
         double _lastTapMs = double.NegativeInfinity;
@@ -123,11 +130,12 @@ namespace Arrows.Core
             var pieces = new List<SlidePlan.Piece>();
             double t = startMs / 1000.0, s = 0, v = 0;
 
-            // Head index p (>= len) enters its cell once advance > p - len + 0.5. Wait there until the cell is released.
+            // Head index p (>= len) may enter its cell once advance > p - len + 0.5; the head tip needs HeadMargin more room, so it waits that much earlier
+            // until the cell is released.
             for (int p = len; p < trace.Length; p++)
             {
                 if (!_release.TryGetValue(trace[p], out double releaseMs)) continue;
-                double limit = p - len + 0.5;
+                double limit = p - len + 0.5 - HeadMargin;
                 Advance(pieces, ref t, ref s, ref v, limit, accel, vmax);
                 double release = releaseMs / 1000.0;
                 if (t < release)

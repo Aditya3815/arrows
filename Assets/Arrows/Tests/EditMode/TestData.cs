@@ -8,6 +8,7 @@ namespace Arrows.Core.Tests
     {
         public static string Levels => Read("Arrows/Data/levels.json");
         public static string LevelsShape => Read("Arrows/Data/levels-shape.json");
+        public static string LevelsShowcase => Read("Arrows/Data/levels-showcase.json");
         public static string Fixtures => Read("Arrows/Tests/Fixtures/fixtures.json");
         public static string MotionFixtures => Read("Arrows/Tests/Fixtures/motion-fixtures.json");
 

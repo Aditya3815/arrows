@@ -16,7 +16,7 @@ namespace Arrows.Game
         public string Name => "3D";
 
         // ---- cable geometry (cells) ----
-        const float Radius = 0.155f;
+        const float Radius = CableGeometry.Radius;
         const float RingStep = 0.125f;
         const int Radial = 8;
         const int DomeRings = 3;
