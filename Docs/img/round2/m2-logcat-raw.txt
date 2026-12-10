@@ -1,0 +1,342 @@
+--------- beginning of main
+12-10 13:57:38.160  3616  3616 I Unity   : applyWindowUIChanges fullScreen = true, renderOutsideSafeArea = true
+12-10 13:57:38.554  3616  3616 V Unity   : Context Type: GameActivity
+12-10 13:57:38.559  3616  3616 D Unity   : CommandLine:  
+12-10 13:57:38.627  3616  3683 I Unity   : UnityApplication::CreateInstance
+12-10 13:57:38.643  3616  3683 I Unity   : GameActivity Package Version '4.4.0'
+12-10 13:57:38.653  3616  3683 I Unity   : Starting Game Loop
+12-10 13:57:38.711  3616  3683 I Unity   : Handle cmd APP_CMD_START(11)
+12-10 13:57:38.716  3616  3616 I Unity   : onResume
+12-10 13:57:38.726  3616  3683 I Unity   : Handle cmd APP_CMD_RESUME(12)
+12-10 13:57:38.759  3616  3683 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-10 13:57:38.775  3616  3683 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-10 13:57:38.778  3616  3683 I Unity   : Handle cmd APP_CMD_CONTENT_RECT_CHANGED(5)
+12-10 13:57:38.800  3616  3683 I Unity   : Handle cmd APP_CMD_INIT_WINDOW(1)
+12-10 13:57:38.888  3616  3683 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-10 13:57:38.892  3616  3683 D Unity   : [UnityMemory] Configuration Parameters - Can be set up in boot.config
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-allocator-temp-initial-block-size-main=262144"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-allocator-temp-initial-block-size-worker=262144"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-temp-allocator-size-background-worker=32768"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-temp-allocator-size-job-worker=262144"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-temp-allocator-size-preload-manager=262144"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-remapper-allocator-initial-capacity=32768"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-temp-allocator-size-audio-worker=65536"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-temp-allocator-size-cloud-worker=32768"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-bucket-allocator-granularity=16"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-bucket-allocator-bucket-count=8"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-bucket-allocator-block-size=4194304"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-bucket-allocator-block-count=1"
+12-10 13:57:38.893  3616  3683 D Unity   :     "memorysetup-main-allocator-block-size=16777216"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-thread-allocator-block-size=16777216"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-gfx-main-allocator-block-size=16777216"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-gfx-thread-allocator-block-size=16777216"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-cache-allocator-block-size=4194304"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-typetree-allocator-block-size=2097152"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-profiler-bucket-allocator-granularity=16"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-profiler-bucket-allocator-bucket-count=8"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-profiler-bucket-allocator-block-size=4194304"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-profiler-bucket-allocator-block-count=1"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-profiler-allocator-block-size=16777216"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-profiler-editor-allocator-block-size=1048576"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-temp-allocator-size-main=4194304"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-job-temp-allocator-block-size=2097152"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-job-temp-allocator-block-size-background=1048576"
+12-10 13:57:38.894  3616  3683 D Unity   :     "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+12-10 13:57:38.895  3616  3683 D Unity   :     "memorysetup-temp-allocator-size-gfx=262144"
+12-10 13:57:39.060  3616  3616 I Unity   : windowFocusChanged: true
+12-10 13:57:39.060  3616  3616 I Unity   : applyWindowUIChanges fullScreen = true, renderOutsideSafeArea = true
+12-10 13:57:39.060  3616  3616 I Unity   : resumeUnity
+12-10 13:57:39.604  3616  3683 D Unity   : Enabling Unity systrace
+12-10 13:57:39.609  3616  3683 D Unity   : Starting Unity systrace
+12-10 13:57:39.767  3616  3683 I Unity   : SetGameState: isLoading: true, mode: UNKNOWN, label: -2, quality: -1
+12-10 13:57:39.795  3616  3683 D Unity   : [VFS] Mount /data/app/~~0Xiya9dMIvuwbqRkBZ3fUA==/com.UnityTechnologies.com.unity.template.urpblank-J_Xp_saMj405hG0f-yih7Q==/base.apk
+12-10 13:57:39.858  3616  3683 I Unity   : SystemInfo CPU = x86-64 SSE3 SSE4.1 AVX, Cores = 2, Memory = 3919mb
+12-10 13:57:39.860  3616  3683 I Unity   : SystemInfo ARM big.LITTLE configuration: 2 big (mask: 0x3), 0 little (mask: 0x0)
+12-10 13:57:39.862  3616  3683 I Unity   : ApplicationInfo 'com.UnityTechnologies.com.unity.template.urpblank', Version '0.1.0', Min API Level '25', Target API Level '36'
+12-10 13:57:39.862  3616  3683 I Unity   : Built from '6000.3/staging' branch, Version '6000.3.30f1 (2fdaaa454674)', Build type 'Development', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Enabled'
+12-10 13:57:39.862  3616  3683 I Unity   : Device Model 'Google sdk_gphone64_x86_64', OS 'Android OS 15 (API 35)'
+12-10 13:57:39.868  3616  3616 I Unity   : applyWindowUIChanges fullScreen = true, renderOutsideSafeArea = true
+12-10 13:57:39.883  3616  3683 D Unity   : Determine if il2cpp resources need to extracted:
+12-10 13:57:39.894  3616  3683 D Unity   :     Guid in '/storage/emulated/0/Android/data/com.UnityTechnologies.com.unity.template.urpblank/files/il2cpp/unity.ver' is invalid, expected 'a8d9e58f-fb3d-4607-91a5-736bb0cf8705' was 'b577e92a-d15f-4b57-bf70-ceee3655eaf1'
+12-10 13:57:39.894  3616  3683 D Unity   :     Extracting il2cpp resources
+12-10 13:57:40.209  3616  3683 D Unity   : Unable to find library path for 'il2cpp.usym'.
+12-10 13:57:40.799  3616  3683 D Unity   : [EGL] Attaching window :0x7fdd68dd1120
+12-10 13:57:40.799  3616  3683 D Unity   : InitializeScriptEngine OK (0x7fdfb0ea8fc0)
+12-10 13:57:40.812  3616  3683 D Unity   : Found 1 interfaces on host :
+12-10 13:57:40.812  3616  3683 D Unity   :  0) 10.0.2.15
+12-10 13:57:40.812  3616  3683 D Unity   : 
+12-10 13:57:40.816  3616  3683 D Unity   : Player connection [140585024628928]  Target information:
+12-10 13:57:40.816  3616  3683 D Unity   : 
+12-10 13:57:40.817  3616  3683 D Unity   : Player connection [140585024628928]  * "[IP] 10.0.2.15 [Port] 55000 [Flags] 2 [Guid] 3209674866 [EditorId] 3624700388 [Version] 1048832 [Id] AndroidPlayer(11,Google_sdk_gphone64_x86_64@10.0.2.15) [Debug] 0 [PackageName] AndroidPlayer [ProjectName] My project" 
+12-10 13:57:40.817  3616  3683 D Unity   : 
+12-10 13:57:40.817  3616  3683 D Unity   : Player connection [140585024628928] Started UDP target info broadcast (1) on [225.0.0.222:54997].
+12-10 13:57:40.817  3616  3683 D Unity   : 
+12-10 13:57:40.955  3616  3683 D Unity   : Input System module state changed to: Initialized.
+12-10 13:57:41.026  3616  3683 D Unity   : [Physics::Module] Initialized fallback backend.
+12-10 13:57:41.026  3616  3683 D Unity   : [Physics::Module] Id: 0xdecafbad
+12-10 13:57:41.113  3616  3683 D Unity   : PlayerInitEngineNoGraphics OK
+12-10 13:57:41.113  3616  3683 I Unity   : Company Name: DefaultCompany
+12-10 13:57:41.113  3616  3683 I Unity   : Product Name: My project
+12-10 13:57:41.113  3616  3683 D Unity   : AndroidGraphics::Startup window =  0x7fdd68dd1120
+12-10 13:57:41.113  3616  3683 D Unity   : [EGL] Attaching window :0x7fdd68dd1120
+12-10 13:57:41.115  3616  3616 I Unity   : applyWindowUIChanges fullScreen = true, renderOutsideSafeArea = true
+12-10 13:57:41.126  3616  3683 D Unity   : [Subsystems] Discovering subsystems at path /data/app/~~0Xiya9dMIvuwbqRkBZ3fUA==/com.UnityTechnologies.com.unity.template.urpblank-J_Xp_saMj405hG0f-yih7Q==/base.apk/assets/bin/Data/UnitySubsystems
+12-10 13:57:41.219  3616  3683 D Unity   : [Vulkan init] extensions: count=13
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_EXT_debug_report [enabled=0, external=0]
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_EXT_debug_utils [enabled=1, external=0]
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_EXT_surface_maintenance1 [enabled=0, external=0]
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_EXT_swapchain_colorspace [enabled=1, external=0]
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_GOOGLE_surfaceless_query [enabled=0, external=0]
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_KHR_android_surface [enabled=1, external=0]
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_KHR_external_fence_capabilities [enabled=1, external=0]
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_KHR_external_memory_capabilities [enabled=1, external=0]
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_KHR_external_semaphore_capabilities [enabled=1, external=0]
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_KHR_get_physical_device_properties2 [enabled=1, external=0]
+12-10 13:57:41.220  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_KHR_get_surface_capabilities2 [enabled=0, external=0]
+12-10 13:57:41.221  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_KHR_surface [enabled=1, external=0]
+12-10 13:57:41.221  3616  3683 D Unity   : [Vulkan init] extensions: name=VK_KHR_surface_protected_capabilities [enabled=0, external=0]
+12-10 13:57:41.288  3616  3683 D Unity   : [Vulkan init] SelectPhysicalDevice requestedDeviceIndex=-1 xrDevice=0x0
+12-10 13:57:41.288  3616  3683 D Unity   : [Vulkan init] Physical Device 0x7fdd98e0ddf0 [0]: "llvmpipe (LLVM 21.1.2, 256 bits)" deviceType=4 vendorID=10005 deviceID=0
+12-10 13:57:41.289  3616  3683 D Unity   : Vulkan detection: 0
+12-10 13:57:41.320  3616  3683 D Unity   : [EGL] Request: ES 3.2 RGB 000 0/0
+12-10 13:57:41.321  3616  3683 D Unity   : [EGL] Checking ES 3.2 support...
+12-10 13:57:41.321  3616  3683 D Unity   : [EGL] ES3.2 not supported
+12-10 13:57:41.321  3616  3683 D Unity   : [EGL] Request: ES 3.1+AEP RGB 000 0/0
+12-10 13:57:41.321  3616  3683 D Unity   : [EGL] Checking ES 3.1 support...
+12-10 13:57:41.322  3616  3683 D Unity   : [EGL] ES3.1 not supported
+12-10 13:57:41.322  3616  3683 D Unity   : [EGL] Request: ES 3.1 RGB 000 0/0
+12-10 13:57:41.322  3616  3683 D Unity   : [EGL] Request: ES 3.0 RGB 000 0/0
+12-10 13:57:41.323  3616  3683 D Unity   : [EGL] Found: ID[7] ES 3.0 RGB 565 24/8
+12-10 13:57:41.326  3616  3683 D Unity   : GfxDevice: creating device client; kGfxThreadingModeThreaded
+12-10 13:57:41.331  3616  3683 D Unity   : [EGL] Request: ES 3.2 RGB 000 0/0
+12-10 13:57:41.332  3616  3683 D Unity   : [EGL] Request: ES 3.1+AEP RGB 000 0/0
+12-10 13:57:41.332  3616  3683 D Unity   : [EGL] Request: ES 3.1 RGB 000 0/0
+12-10 13:57:41.333  3616  3683 D Unity   : [EGL] Request: ES 3.0 RGB 000 0/0
+12-10 13:57:41.333  3616  3683 D Unity   : [EGL] Found: ID[7] ES 3.0 RGB 565 24/8
+12-10 13:57:41.337  3616  3683 D Unity   : [EGL] Request: ES 3.0 RGBA 8888 0/0
+12-10 13:57:41.339  3616  3683 D Unity   : [EGL] Found: ID[2] ES 3.0 RGBA 8888 24/8
+12-10 13:57:41.342  3616  3683 D Unity   : ANativeWindow: (1080/2400) RequestedResolution: (0/0) RenderingResolution: (0/0) EGLSurface: (1080/2400)
+12-10 13:57:41.375  3616  3683 D Unity   : Renderer: Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-10 13:57:41.376  3616  3683 D Unity   : Vendor:   Google (Google Inc.)
+12-10 13:57:41.376  3616  3683 D Unity   : Version:  OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+12-10 13:57:41.376  3616  3683 D Unity   : GLES:     3
+12-10 13:57:41.376  3616  3683 D Unity   :  GL_EXT_debug_marker GL_EXT_robustness GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROI
+12-10 13:57:41.376  3616  3683 D Unity   : D_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0
+12-10 13:57:41.386  3616  3683 D Unity   : OPENGL LOG: Creating OpenGL ES 3.0 graphics device ; Context level  <OpenGL ES 3.0> ; Context handle -925014144
+12-10 13:57:41.428  3616  3683 D Unity   : [EGL] Attaching window :0x7fdd68dd1120
+12-10 13:57:41.435  3616  3683 D Unity   : Requested framebuffer: resolution[1080x2400], rgba[8/8/8/8], depth+stencil[on], samples[1]
+12-10 13:57:41.437  3616  3683 D Unity   : Created framebuffer: resolution[1080x2400], rgba[8/8/8/8], depth+stencil[24/8], samples[0] 
+12-10 13:57:41.438  3616  3683 D Unity   : [EGL] Attaching window :0x7fdd68dd1120
+12-10 13:57:41.439  3616  3683 D Unity   : Initialize engine version: 6000.3.30f1 (2fdaaa454674)
+12-10 13:57:41.835  3616  3683 D Unity   : [Physics::Module] Selected backend.
+12-10 13:57:41.835  3616  3683 D Unity   : [Physics::Module] Name: PhysX
+12-10 13:57:41.835  3616  3683 D Unity   : [Physics::Module] Id: 0xf2b8ea05
+12-10 13:57:41.835  3616  3683 D Unity   : [Physics::Module] SDK Version: 4.1.2
+12-10 13:57:41.836  3616  3683 D Unity   : [Physics::Module] Integration Version: 1.0.0
+12-10 13:57:41.836  3616  3683 D Unity   : [Physics::Module] Threading Mode: Multi-Threaded
+12-10 13:57:42.361  3616  3683 D Unity   : ERROR: Shader 
+12-10 13:57:42.362  3616  3683 D Unity   : Hidden/CoreSRP/CoreCopy shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+12-10 13:57:42.367  3616  3683 D Unity   : ERROR: Shader 
+12-10 13:57:42.367  3616  3683 D Unity   : Hidden/Universal Render Pipeline/StencilDitherMaskSeed shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+12-10 13:57:42.457  3616  3683 D Unity   : ERROR: Shader 
+12-10 13:57:42.457  3616  3683 D Unity   : Hidden/Universal/HDRDebugView shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+12-10 13:57:42.543  3616  3683 D Unity   : PlayerInitEngineGraphics OK
+12-10 13:57:42.591  3616  3683 I Unity   : SetGameState: isLoading: false, mode: UNKNOWN, label: -1, quality: 0
+12-10 13:57:42.592  3616  3683 I Unity   :     HasWindow = 1, HasFocus = 0
+12-10 13:57:42.592  3616  3683 I Unity   : Handle cmd APP_CMD_WINDOW_RESIZED(3)
+12-10 13:57:42.592  3616  3683 D Unity   : NativeWindow resized 1080x2400
+12-10 13:57:42.592  3616  3683 I Unity   : Handle cmd APP_CMD_WINDOW_REDRAW_NEEDED(4)
+12-10 13:57:42.592  3616  3683 I Unity   : Handle cmd APP_CMD_GAINED_FOCUS(7)
+12-10 13:57:42.592  3616  3683 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-10 13:57:42.598  3616  3683 D Unity   : ANativeWindow: (1080/2400) RequestedResolution: (0/0) RenderingResolution: (0/0) EGLSurface: (1080/2400)
+12-10 13:57:42.746  3616  3683 I Unity   : SetGameState: isLoading: true, mode: UNKNOWN, label: 0, quality: 0
+12-10 13:57:44.846  3616  3683 D Unity   : UnloadTime: 49.862400 ms
+12-10 13:57:45.631  3616  3683 I Unity   : SetGameState: isLoading: false, mode: UNKNOWN, label: 0, quality: 0
+12-10 13:57:45.821  3616  3683 I Unity   : PerfSpike | Google sdk_gphone64_x86_64 | Android OS 15 / API-35 (AE3A.240806.043/12960925) | Android Emulator OpenGL ES Translator (Google SwiftShader) (OpenGLES3) | 1080x2400 @60Hz | target 60 fps | 40 cables x 25 rings x 8 radial | URP MSAA 4x | dev build True
+12-10 13:57:45.821  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:57:45.821  3616  3683 I Unity   : Arrows.Spikes.PerfSpike:Awake()
+12-10 13:57:45.821  3616  3683 I Unity   : UnityEngine.GameObject:Internal_AddComponentWithType(Type)
+12-10 13:57:45.821  3616  3683 I Unity   : UnityEngine.GameObject:AddComponent()
+12-10 13:57:45.821  3616  3683 I Unity   : 
+12-10 13:57:45.835  3616  3683 D Unity   : Using NDK Choreographer.
+12-10 13:57:45.850  3616  3683 D Unity   : Stopping Unity systrace
+12-10 13:57:46.292  3616  3683 I Unity   : ARROWS_BOOT view=3d autoplay=shots font=JetBrainsMono screen=1080x2400
+12-10 13:57:46.292  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:57:46.292  3616  3683 I Unity   : Arrows.Game.GameController:Awake()
+12-10 13:57:46.292  3616  3683 I Unity   : UnityEngine.GameObject:Internal_AddComponentWithType(Type)
+12-10 13:57:46.292  3616  3683 I Unity   : UnityEngine.GameObject:AddComponent()
+12-10 13:57:46.292  3616  3683 I Unity   : Arrows.Game.Starter:Start()
+12-10 13:57:46.292  3616  3683 I Unity   : 
+12-10 13:57:46.355  3616  3683 I Unity   : ARROWS_TELEMETRY {"event":"level_start","ts":1796891266333,"level":"Level 4","hearts":3}
+12-10 13:57:46.355  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:57:46.355  3616  3683 I Unity   : Arrows.Core.TelemetryBase:Send(String, ValueTuple`2[])
+12-10 13:57:46.355  3616  3683 I Unity   : Arrows.Core.TelemetryBase:LevelStart(String, Int32)
+12-10 13:57:46.355  3616  3683 I Unity   : Arrows.Game.GameController:LoadLevel(Int32)
+12-10 13:57:46.355  3616  3683 I Unity   : Arrows.Game.GameController:Awake()
+12-10 13:57:46.355  3616  3683 I Unity   : UnityEngine.GameObject:Internal_AddComponentWithType(Type)
+12-10 13:57:46.355  3616  3683 I Unity   : UnityEngine.GameObject:AddComponent()
+12-10 13:57:46.355  3616  3683 I Unity   : Arrows.Game.Starter:Start()
+12-10 13:57:46.355  3616  3683 I Unity   : 
+12-10 13:57:46.356  3616  3683 I Unity   : ARROWS_LEVEL Level 4 cables=11 6x7 view=3D
+12-10 13:57:46.356  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:57:46.356  3616  3683 I Unity   : Arrows.Game.GameController:LoadLevel(Int32)
+12-10 13:57:46.356  3616  3683 I Unity   : Arrows.Game.GameController:Awake()
+12-10 13:57:46.356  3616  3683 I Unity   : UnityEngine.GameObject:Internal_AddComponentWithType(Type)
+12-10 13:57:46.356  3616  3683 I Unity   : UnityEngine.GameObject:AddComponent()
+12-10 13:57:46.356  3616  3683 I Unity   : Arrows.Game.Starter:Start()
+12-10 13:57:46.356  3616  3683 I Unity   : 
+12-10 13:57:46.378  3616  3683 I Unity   : ARROWS_SHOT idle level=0 Level 4
+12-10 13:57:46.378  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:57:46.378  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:57:46.378  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:57:46.378  3616  3683 I Unity   : 
+12-10 13:57:46.726  3616  3683 W Unity   : Additional Lights Cookie Format (GrayscaleHigh) is not supported by the platform. Falling back to 32-bit format (RGBA8 UNorm)
+12-10 13:57:46.726  3616  3683 W Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:57:46.726  3616  3683 W Unity   : UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset:get_additionalLightsCookieFormat()
+12-10 13:57:46.726  3616  3683 W Unity   : UnityEngine.Rendering.Universal.UniversalRenderer:.ctor(UniversalRendererData)
+12-10 13:57:46.726  3616  3683 W Unity   : UnityEngine.Rendering.Universal.UniversalRendererData:Create()
+12-10 13:57:46.726  3616  3683 W Unity   : UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset:CreateRenderers()
+12-10 13:57:46.726  3616  3683 W Unity   : UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset:CreatePipeline()
+12-10 13:57:46.726  3616  3683 W Unity   : UnityEngine.Rendering.RenderPipelineAsset:InternalCreatePipeline()
+12-10 13:57:46.726  3616  3683 W Unity   : UnityEngine.Rendering.RenderPipelineManager:TryPrepareRenderPipeline(RenderPipelineAsset)
+12-10 13:57:46.726  3616  3683 W Unity   : UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal(RenderPipelineAsset, IntPtr, Object)
+12-10 13:57:46.726  3616  3683 W Unity   : 
+12-10 13:57:47.659  3616  3616 I Unity   : applyWindowUIChanges fullScreen = true, renderOutsideSafeArea = true
+12-10 13:57:47.687  3616  3683 D Unity   : ANativeWindow: (1080/2400) RequestedResolution: (0/0) RenderingResolution: (0/0) EGLSurface: (1080/2400)
+12-10 13:57:50.673  3616  3683 I Unity   : ARROWS_SHOT mid-slide level=0 Level 4
+12-10 13:57:50.673  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:57:50.673  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Shot(String)
+12-10 13:57:50.673  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:57:50.673  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:57:50.673  3616  3683 I Unity   : 
+12-10 13:57:52.804  3616  3683 I Unity   : ARROWS_PERF t=10 n=111 p50=50.0 p95=66.7 max=3094.3 cpu95=64.9 gpu95=62.9 gc_steady_max=0 gc_steady_avg=0.0 gc_steady_frames=92 gc_event_avg=0 view 3D  moving 1
+12-10 13:57:52.804  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:57:52.804  3616  3683 I Unity   : Arrows.Game.PerfOverlay:Refresh(Boolean)
+12-10 13:57:52.804  3616  3683 I Unity   : Arrows.Game.PerfOverlay:EndFrame()
+12-10 13:57:52.804  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:57:52.804  3616  3683 I Unity   : 
+12-10 13:57:55.030  3616  3683 I Unity   : ARROWS_TELEMETRY {"event":"mistake","ts":1796891275023,"level":"Level 4","arrow":0,"gap":0,"hearts_left":2}
+12-10 13:57:55.030  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:57:55.030  3616  3683 I Unity   : Arrows.Core.TelemetryBase:Send(String, ValueTuple`2[])
+12-10 13:57:55.030  3616  3683 I Unity   : Arrows.Core.TelemetryBase:Mistake(String, Int32, Int32, Int32)
+12-10 13:57:55.030  3616  3683 I Unity   : Arrows.Game.GameController:TapArrow(Int32)
+12-10 13:57:55.030  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:57:55.030  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:57:55.030  3616  3683 I Unity   : 
+12-10 13:57:55.159  3616  3683 I Unity   : ARROWS_SHOT blocked level=0 Level 4
+12-10 13:57:55.159  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:57:55.159  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Shot(String)
+12-10 13:57:55.159  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:57:55.159  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:57:55.159  3616  3683 I Unity   : 
+12-10 13:58:02.790  3616  3683 I Unity   : ARROWS_PERF t=20 n=319 p50=50.0 p95=66.7 max=3094.3 cpu95=62.4 gpu95=62.0 gc_steady_max=0 gc_steady_avg=0.0 gc_steady_frames=255 gc_event_avg=0 view 3D  moving 1
+12-10 13:58:02.790  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:02.790  3616  3683 I Unity   : Arrows.Game.PerfOverlay:Refresh(Boolean)
+12-10 13:58:02.790  3616  3683 I Unity   : Arrows.Game.PerfOverlay:EndFrame()
+12-10 13:58:02.790  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:02.790  3616  3683 I Unity   : 
+12-10 13:58:06.614  3616  3683 I Unity   : ARROWS_TELEMETRY {"event":"level_end","ts":1796891286610,"level":"Level 4","outcome":"won","moves":12,"mistakes":1,"duration_ms":15900}
+12-10 13:58:06.614  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:06.614  3616  3683 I Unity   : Arrows.Core.TelemetryBase:Send(String, ValueTuple`2[])
+12-10 13:58:06.614  3616  3683 I Unity   : Arrows.Core.TelemetryBase:LevelEnd(String, String, Int32, Int32, Int64)
+12-10 13:58:06.614  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:06.614  3616  3683 I Unity   : 
+12-10 13:58:07.449  3616  3683 I Unity   : ARROWS_SHOT win level=0 Level 4
+12-10 13:58:07.449  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:07.449  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Shot(String)
+12-10 13:58:07.449  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:58:07.449  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:07.449  3616  3683 I Unity   : 
+12-10 13:58:12.781  3616  3683 I Unity   : ARROWS_PERF t=30 n=523 p50=50.0 p95=66.7 max=3094.3 cpu95=60.9 gpu95=63.7 gc_steady_max=0 gc_steady_avg=0.0 gc_steady_frames=416 gc_event_avg=0 view 3D  moving 0
+12-10 13:58:12.781  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:12.781  3616  3683 I Unity   : Arrows.Game.PerfOverlay:Refresh(Boolean)
+12-10 13:58:12.781  3616  3683 I Unity   : Arrows.Game.PerfOverlay:EndFrame()
+12-10 13:58:12.781  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:12.781  3616  3683 I Unity   : 
+12-10 13:58:16.103  3616  3683 I Unity   : ARROWS_TELEMETRY {"event":"level_start","ts":1796891296101,"level":"Dog","hearts":3}
+12-10 13:58:16.103  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:16.103  3616  3683 I Unity   : Arrows.Core.TelemetryBase:Send(String, ValueTuple`2[])
+12-10 13:58:16.103  3616  3683 I Unity   : Arrows.Core.TelemetryBase:LevelStart(String, Int32)
+12-10 13:58:16.103  3616  3683 I Unity   : Arrows.Game.GameController:LoadLevel(Int32)
+12-10 13:58:16.103  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:58:16.103  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:16.103  3616  3683 I Unity   : 
+12-10 13:58:16.104  3616  3683 I Unity   : ARROWS_LEVEL Dog cables=35 24x12 view=3D
+12-10 13:58:16.104  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:16.104  3616  3683 I Unity   : Arrows.Game.GameController:LoadLevel(Int32)
+12-10 13:58:16.104  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:58:16.104  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:16.104  3616  3683 I Unity   : 
+12-10 13:58:16.126  3616  3683 I Unity   : ARROWS_SHOT idle level=1 Dog
+12-10 13:58:16.126  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:16.126  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:58:16.126  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:16.126  3616  3683 I Unity   : 
+12-10 13:58:20.950  3616  3683 I Unity   : ARROWS_SHOT mid-slide level=1 Dog
+12-10 13:58:20.950  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:20.950  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Shot(String)
+12-10 13:58:20.950  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:58:20.950  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:20.950  3616  3683 I Unity   : 
+12-10 13:58:22.776  3616  3683 I Unity   : ARROWS_PERF t=40 n=735 p50=50.0 p95=66.7 max=3094.3 cpu95=59.6 gpu95=63.7 gc_steady_max=0 gc_steady_avg=0.0 gc_steady_frames=602 gc_event_avg=0 view 3D  moving 1
+12-10 13:58:22.776  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:22.776  3616  3683 I Unity   : Arrows.Game.PerfOverlay:Refresh(Boolean)
+12-10 13:58:22.776  3616  3683 I Unity   : Arrows.Game.PerfOverlay:EndFrame()
+12-10 13:58:22.776  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:22.776  3616  3683 I Unity   : 
+12-10 13:58:25.349  3616  3683 I Unity   : ARROWS_TELEMETRY {"event":"mistake","ts":1796891305337,"level":"Dog","arrow":0,"gap":0,"hearts_left":2}
+12-10 13:58:25.349  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:25.349  3616  3683 I Unity   : Arrows.Core.TelemetryBase:Send(String, ValueTuple`2[])
+12-10 13:58:25.349  3616  3683 I Unity   : Arrows.Core.TelemetryBase:Mistake(String, Int32, Int32, Int32)
+12-10 13:58:25.349  3616  3683 I Unity   : Arrows.Game.GameController:TapArrow(Int32)
+12-10 13:58:25.349  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:58:25.349  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:25.349  3616  3683 I Unity   : 
+12-10 13:58:25.486  3616  3683 I Unity   : ARROWS_SHOT blocked level=1 Dog
+12-10 13:58:25.486  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:25.486  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Shot(String)
+12-10 13:58:25.486  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:58:25.486  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:25.486  3616  3683 I Unity   : 
+12-10 13:58:32.814  3616  3683 I Unity   : ARROWS_PERF t=50 n=959 p50=50.0 p95=66.7 max=3094.3 cpu95=59.1 gpu95=63.3 gc_steady_max=0 gc_steady_avg=0.0 gc_steady_frames=787 gc_event_avg=0 view 3D  moving 1
+12-10 13:58:32.814  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:32.814  3616  3683 I Unity   : Arrows.Game.PerfOverlay:Refresh(Boolean)
+12-10 13:58:32.814  3616  3683 I Unity   : Arrows.Game.PerfOverlay:EndFrame()
+12-10 13:58:32.814  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:32.814  3616  3683 I Unity   : 
+12-10 13:58:42.800  3616  3683 I Unity   : ARROWS_PERF t=60 n=1180 p50=50.0 p95=66.7 max=3094.3 cpu95=58.1 gpu95=63.4 gc_steady_max=0 gc_steady_avg=0.0 gc_steady_frames=938 gc_event_avg=0 view 3D  moving 0
+12-10 13:58:42.800  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:42.800  3616  3683 I Unity   : Arrows.Game.PerfOverlay:Refresh(Boolean)
+12-10 13:58:42.800  3616  3683 I Unity   : Arrows.Game.PerfOverlay:EndFrame()
+12-10 13:58:42.800  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:42.800  3616  3683 I Unity   : 
+12-10 13:58:52.795  3616  3683 I Unity   : ARROWS_PERF t=70 n=1419 p50=50.0 p95=66.7 max=3094.3 cpu95=57.2 gpu95=63.1 gc_steady_max=0 gc_steady_avg=0.0 gc_steady_frames=1107 gc_event_avg=0 view 3D  moving 1
+12-10 13:58:52.795  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:52.795  3616  3683 I Unity   : Arrows.Game.PerfOverlay:Refresh(Boolean)
+12-10 13:58:52.795  3616  3683 I Unity   : Arrows.Game.PerfOverlay:EndFrame()
+12-10 13:58:52.795  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:52.795  3616  3683 I Unity   : 
+12-10 13:58:53.707  3616  3683 I Unity   : ARROWS_TELEMETRY {"event":"level_end","ts":1796891333705,"level":"Dog","outcome":"won","moves":36,"mistakes":1,"duration_ms":29716}
+12-10 13:58:53.707  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:53.707  3616  3683 I Unity   : Arrows.Core.TelemetryBase:Send(String, ValueTuple`2[])
+12-10 13:58:53.707  3616  3683 I Unity   : Arrows.Core.TelemetryBase:LevelEnd(String, String, Int32, Int32, Int64)
+12-10 13:58:53.707  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:53.707  3616  3683 I Unity   : 
+12-10 13:58:54.555  3616  3683 I Unity   : ARROWS_SHOT win level=1 Dog
+12-10 13:58:54.555  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:58:54.555  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Shot(String)
+12-10 13:58:54.555  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:58:54.555  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:58:54.555  3616  3683 I Unity   : 
+12-10 13:59:02.773  3616  3683 I Unity   : ARROWS_PERF t=80 n=1628 p50=50.0 p95=66.7 max=3094.3 cpu95=56.9 gpu95=64.0 gc_steady_max=0 gc_steady_avg=0.0 gc_steady_frames=1291 gc_event_avg=0 view 3D  moving 0
+12-10 13:59:02.773  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:59:02.773  3616  3683 I Unity   : Arrows.Game.PerfOverlay:Refresh(Boolean)
+12-10 13:59:02.773  3616  3683 I Unity   : Arrows.Game.PerfOverlay:EndFrame()
+12-10 13:59:02.773  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:59:02.773  3616  3683 I Unity   : 
+12-10 13:59:03.157  3616  3683 I Unity   : ARROWS_AUTOPLAY_DONE levels=2
+12-10 13:59:03.157  3616  3683 I Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-10 13:59:03.157  3616  3683 I Unity   : Arrows.Game.AutoplayDriver:Update(Double)
+12-10 13:59:03.157  3616  3683 I Unity   : Arrows.Game.GameController:Update()
+12-10 13:59:03.157  3616  3683 I Unity   : 
