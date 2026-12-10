@@ -8,8 +8,8 @@ namespace Arrows.Game
 {
     /// <summary>
     /// The HUD, built from code on a 780 x 1688 reference canvas, laid out like the mockups: back button top left, title and "N CABLES LEFT" in the
-    /// middle, hint bulb top right, a thin progress bar under the plate, UNDO and HINT at the bottom. Hearts (not in the mockups) sit under the
-    /// bar. Back opens the player menu (sound, haptics, reduced motion); a 800 ms long press on the title opens the hidden dev menu (view switch,
+    /// middle, hint bulb top right, a thin progress bar under the plate, UNDO and HINT at the bottom. Hearts (not in the mockups) sit in the empty band
+    /// between the subtitle and the plate (the plate is always the same 700 px square, so that band is free on every board). Back opens the player menu (sound, haptics, reduced motion); a 800 ms long press on the title opens the hidden dev menu (view switch,
     /// motion tuning, perf overlay, level picker). Dark theme only, mono caps with wide tracking, procedural icons. Pointer events come from
     /// <see cref="GameController"/> (no EventSystem), so a HUD press never reaches the board.
     /// </summary>
@@ -79,10 +79,10 @@ namespace Arrows.Game
             var fill = UiKit.Box(_root, "BarFill", BarX, BarY, 0, BarH, UiKit.Ochre, true);
             _fill = fill.rectTransform;
 
-            // hearts under the bar
+            // hearts: centred in the empty band between "N CABLES LEFT" (bottom y 196) and the plate (top y ~470)
             for (int i = 0; i < 3; i++)
             {
-                _hearts[i] = UiKit.Box(_root, "Heart" + i, 336 + i * 48, 1262, 36, 36, Color.white, false);
+                _hearts[i] = UiKit.Box(_root, "Heart" + i, 324 + i * 48, 236, 36, 36, Color.white, false);
                 _hearts[i].sprite = UiKit.HeartFull;
             }
 
