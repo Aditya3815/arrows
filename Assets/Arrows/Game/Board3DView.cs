@@ -16,13 +16,13 @@ namespace Arrows.Game
         public string Name => "3D";
 
         // ---- cable geometry (cells) ----
-        const float Radius = 0.17f;
+        const float Radius = 0.155f;
         const float RingStep = 0.125f;
         const int Radial = 8;
         const int DomeRings = 3;
-        const float CollarR = 1.2f, CollarLen = 0.12f, ConeLen = 0.34f, TipR = 0.28f;
+        const float CollarR = 1.28f, CollarLen = 0.14f, ConeLen = 0.34f, TipR = 0.34f;
         const int TipVerts = 7 * Radial + 1;
-        const float ShadowBase = 0.075f;                         // hard shadow offset toward the lower right
+        const float ShadowBase = 0.09f;                         // hard shadow offset toward the lower right
         static readonly float[] DomePsi = { 90f * Mathf.Deg2Rad, 62f * Mathf.Deg2Rad, 32f * Mathf.Deg2Rad };
         const MeshUpdateFlags NoChecks = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers;
 
@@ -143,8 +143,8 @@ namespace Arrows.Game
 
             ColorUtility.TryParseHtmlString(hex, out var colour);
             ColorUtility.TryParseHtmlString(Palette.Metal, out var metal);
-            c.Body = CableMaterial(colour, 0.14f, 40f, 0.40f, slot);
-            c.Tip = CableMaterial(metal, 0.55f, 16f, 0.46f, slot);
+            c.Body = CableMaterial(colour, 0.22f, 44f, 0.40f, slot);
+            c.Tip = CableMaterial(metal, 0.18f, 18f, 0.30f, slot);
             c.Shadow = new Material(_shadowShader);
             c.Shadow.SetVector("_ClipRect", _decor.PlayRect); c.Shadow.SetVector("_SlotRect", slot);
             _owned.Add(c.Shadow);

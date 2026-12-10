@@ -32,7 +32,7 @@ namespace Arrows.Game
                 case 1:
                     if (now < _until) break;
                     _last = _c.TapArrow(LongestFree(s));
-                    _until = now + 140; _state = 2;
+                    _until = now + 260; _state = 2;
                     break;
                 case 2:                                                           // shortly after the first slide started: freeze mid-slide
                     if (now < _until) break;

@@ -25,7 +25,7 @@ namespace Arrows.Game
         readonly int[] _crackFrames = new int[3];
         readonly Text _title, _sub, _hintText;
         readonly RectTransform _fill;
-        const float BarX = 170f, BarY = 1224f, BarW = 440f;
+        const float BarX = 170f, BarY = 1254f, BarW = 440f;
 
         // settings panel
         readonly GameObject _settingsPanel;
@@ -52,13 +52,13 @@ namespace Arrows.Game
             _root = go.transform;
 
             // top row: hearts, title, settings
-            var pill = UiKit.Rect(_root, "HeartsPill", 40, 112, 190, 88);
-            UiKit.Box(pill, "Shadow", 0, 6, 190, 88, new Color(0, 0, 0, 0.5f), true);
-            UiKit.Box(pill, "Frame", 0, 0, 190, 88, UiKit.Frame, true);
-            UiKit.Box(pill, "Face", 2, 2, 186, 84, UiKit.Hex("#232930"), true);
+            var pill = UiKit.Rect(_root, "HeartsPill", 40, 112, 172, 88);
+            UiKit.Box(pill, "Shadow", 0, 6, 172, 88, new Color(0, 0, 0, 0.5f), true);
+            UiKit.Box(pill, "Frame", 0, 0, 172, 88, UiKit.Frame, true);
+            UiKit.Box(pill, "Face", 2, 2, 168, 84, UiKit.Hex("#232930"), true);
             for (int i = 0; i < 3; i++)
             {
-                _hearts[i] = UiKit.Box(pill, "Heart" + i, 22 + i * 54, 22, 44, 44, Color.white, false);
+                _hearts[i] = UiKit.Box(pill, "Heart" + i, 16 + i * 52, 22, 44, 44, Color.white, false);
                 _hearts[i].sprite = UiKit.HeartFull;
             }
             _title = UiKit.Label(_root, "Title", 190, 108, 400, 50, 32, UiKit.Cream, TextAnchor.MiddleCenter);
@@ -119,7 +119,7 @@ namespace Arrows.Game
             UiKit.Box(box, "Shadow", 0, 10, w, h, new Color(0, 0, 0, 0.55f), true);
             UiKit.Box(box, "Frame", 0, 0, w, h, UiKit.Frame, true);
             UiKit.Box(box, "Face", 3, 3, w - 6, h - 6, UiKit.Hex("#1c2127"), true);
-            if (title.Length > 0) UiKit.Label(box, "Title", 0, 36, w, 50, 30, UiKit.Cream, TextAnchor.MiddleCenter, UiKit.Track(title));
+            if (title.Length > 0) UiKit.Label(box, "Title", 0, 36, w, 50, 30, UiKit.Cream, TextAnchor.MiddleCenter, UiKit.Track(title, 30));
             content = box;
             return go;
         }
@@ -146,13 +146,13 @@ namespace Arrows.Game
         }
         string _titleSub = "";
 
-        void SetTitle(string t) { string tr = UiKit.Track(t.ToUpperInvariant()); if (tr != _lastTitle) { _lastTitle = tr; _title.text = tr; } }
+        void SetTitle(string t) { string tr = UiKit.Track(t.ToUpperInvariant(), 32); if (tr != _lastTitle) { _lastTitle = tr; _title.text = tr; } }
 
         public void SetCablesLeft(int n)
         {
             if (n == _lastLeft) return;
             _lastLeft = n;
-            string s = UiKit.Track((_titleSub.Length > 0 ? _titleSub.ToUpperInvariant() + " · " : "") + n + (n == 1 ? " CABLE LEFT" : " CABLES LEFT"));
+            string s = UiKit.Track((_titleSub.Length > 0 ? _titleSub.ToUpperInvariant() + " · " : "") + n +  " LEFT", 20);
             _sub.text = s;
         }
 
@@ -184,8 +184,8 @@ namespace Arrows.Game
 
         public void ShowCard(bool won, string detail, string button)
         {
-            _cardTitle.text = UiKit.Track(won ? "CLEARED" : "OUT OF HEARTS");
-            _cardDetail.text = UiKit.Track(detail.ToUpperInvariant());
+            _cardTitle.text = UiKit.Track(won ? "CLEARED" : "OUT OF HEARTS", 44);
+            _cardDetail.text = UiKit.Track(detail.ToUpperInvariant(), 20);
             _cardButton.SetLabel(button);
             _card.SetActive(true);
         }

@@ -114,7 +114,7 @@ namespace Arrows.Game
             }
             _view.SetReducedMotion(GameSettings.ReducedMotion);
             _view.SetLevel(level, _session.State.Alive, colours, _tuning);
-            _hud.SetLevel(_titles[index], _subtitles[index], _session.CablesLeft, _session.State.Hearts, _session.HintsLeft, "SWITCH · " + _titles[1 - index].ToUpperInvariant());
+            _hud.SetLevel(_titles[index], _subtitles[index], _session.CablesLeft, _session.State.Hearts, _session.HintsLeft, "GO · " + _titles[1 - index].ToUpperInvariant());
             _lastPhase = SessionPhase.Playing; _shownHint = -1; _levelEnded = false;
             _levelStartMs = _clockMs;
             _telemetry.LevelStart(level.Name, level.Hearts);

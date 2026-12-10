@@ -12,7 +12,7 @@ namespace Arrows.Game
     public sealed class BoardDecor
     {
         public const float RingTop = 0.06f;                           // bezel ring height above the play surface
-        const float SlotHalfWidth = 0.33f;
+        const float SlotHalfWidth = 0.22f;
 
         public Mesh BoardMesh, DecorMesh;
         /// <summary>Play area in world XZ: minX, minZ, maxX, maxZ. Cables are only drawn inside it (and inside their own exit slot).</summary>
@@ -81,8 +81,8 @@ namespace Arrows.Game
             // --- exit slots: one per distinct border cell + direction a cable leaves through ---
             d.SlotRects = new Vector4[level.Arrows.Length];
             var cut = new HashSet<long>();
-            var slotCol = MeshBuilder.Linear("#0e1114", 0f);
-            var slotEdge = MeshBuilder.Linear("#3a424d", 0f);
+            var slotCol = MeshBuilder.Linear("#1c2128", 0f);
+            var slotEdge = MeshBuilder.Linear("#363d47", 0f);
             for (int i = 0; i < level.Arrows.Length; i++)
             {
                 var a = level.Arrows[i];

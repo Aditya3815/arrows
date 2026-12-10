@@ -29,14 +29,16 @@ namespace Arrows.Game
         }
 
         /// <summary>Wide letter-spacing for a monospace font: one space between letters, three between words.</summary>
-        public static string Track(string s)
+        /// <summary>Wide letter-spacing for caps labels: a small-size space between letters (Unity's Text has no tracking). Needs rich text.</summary>
+        public static string Track(string s, int fontSize)
         {
-            var sb = new System.Text.StringBuilder(s.Length * 2);
+            string gap = "<size=" + Mathf.Max(4, Mathf.RoundToInt(fontSize * 0.34f)) + "> </size>";
+            var sb = new System.Text.StringBuilder(s.Length * 12);
             for (int i = 0; i < s.Length; i++)
             {
-                if (s[i] == ' ') { sb.Append("   "); continue; }
+                if (s[i] == ' ') { sb.Append("  "); continue; }
                 sb.Append(s[i]);
-                if (i + 1 < s.Length && s[i + 1] != ' ') sb.Append(' ');
+                if (i + 1 < s.Length && s[i + 1] != ' ') sb.Append(gap);
             }
             return sb.ToString();
         }
@@ -138,13 +140,14 @@ namespace Arrows.Game
             var frame = UiKit.Box(Root, "Frame", 0, 0, w, h, UiKit.Frame, true);
             var face = UiKit.Box(Root, "Face", 2, 2, w - 4, h - 4, UiKit.Hex("#232930"), true);
             _shadow = shadow.rectTransform; _face = frame.rectTransform; _faceImg = face;
-            var t = UiKit.Label(Root, "Label", 0, 0, w, h, fontSize, UiKit.Cream, TextAnchor.MiddleCenter, UiKit.Track(label));
-            _text = t; _label = t.rectTransform; _faceFace = face.rectTransform;
+            var t = UiKit.Label(Root, "Label", 0, 0, w, h, fontSize, UiKit.Cream, TextAnchor.MiddleCenter, UiKit.Track(label, fontSize));
+            _text = t; _fontSize = fontSize; _label = t.rectTransform; _faceFace = face.rectTransform;
             _baseY = 0;
         }
         readonly RectTransform _faceFace;
+        readonly int _fontSize;
 
-        public void SetLabel(string label) { string tracked = UiKit.Track(label); if (_text.text != tracked) _text.text = tracked; }
+        public void SetLabel(string label) { string tracked = UiKit.Track(label, _fontSize); if (_text.text != tracked) _text.text = tracked; }
         public void SetVisible(bool v) { if (Root.gameObject.activeSelf != v) Root.gameObject.SetActive(v); }
 
         public bool Contains(Vector2 screen) => Root.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(Root, screen, null);

@@ -24,6 +24,7 @@ namespace Arrows.Game
 
         int _w = 1, _h = 1, _screenW, _screenH;
         float _baseX, _slideTravel;
+        Transform _backdrop;
 
         public static BoardStage Create(Transform parent)
         {
@@ -52,7 +53,36 @@ namespace Arrows.Game
             s.Light.shadows = LightShadows.None;              // shadows are drawn by hand (hard, 0.1 cell offset): no shadow maps, no acne
             s.Light.color = new Color(1f, 0.96f, 0.90f);
             s.Light.intensity = 1f;
+            s.MakeBackdrop();
             return s;
+        }
+
+        /// <summary>
+        /// A flat slab in the screen colour behind everything. The camera also clears to that colour, but on the Android emulator the clear did not
+        /// reach the screen (stale frames showed through between levels), so every pixel is also covered by real geometry.
+        /// </summary>
+        void MakeBackdrop()
+        {
+            var shader = Resources.Load<Shader>("Shaders/ArrowsMatte");
+            if (shader == null) shader = Shader.Find("Arrows/Matte");
+            if (shader == null) return;
+            var mesh = new Mesh { name = "Backdrop" };
+            var col = new Color[4];
+            var c = ScreenBackground.linear; c.a = 0f;                      // alpha 0 = flat, unlit by the key light
+            for (int i = 0; i < 4; i++) col[i] = c;
+            mesh.vertices = new[] { new Vector3(-.5f, 0, -.5f), new Vector3(.5f, 0, -.5f), new Vector3(.5f, 0, .5f), new Vector3(-.5f, 0, .5f) };
+            mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            mesh.colors = col;
+            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            mesh.bounds = new Bounds(Vector3.zero, new Vector3(1e4f, 1f, 1e4f));
+            var mat = new Material(shader);
+            mat.SetFloat("_NoiseAmount", 0f);
+            var go = new GameObject("Backdrop", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(Root, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+            _backdrop = go.transform;
         }
 
         /// <summary>Fits a board of w x h cells: plate about 90 % of the screen width, a little above the screen's middle (room for the HUD).</summary>
@@ -69,6 +99,12 @@ namespace Arrows.Game
             Camera.transform.position = new Vector3(cx, 20f, cz - (centreFromBottom - 0.5f) * 2f * Camera.orthographicSize);
             _baseX = cx;
             _slideTravel = 0.5f * plateW + Camera.orthographicSize * Camera.aspect + 0.5f;   // enough to carry the whole plate off screen
+            if (_backdrop != null)
+            {
+                float halfW = Camera.orthographicSize * Mathf.Max(Camera.aspect, 1f) + 2f;
+                _backdrop.position = new Vector3(cx + _slideTravel * 0.5f, -0.4f, Camera.transform.position.z);
+                _backdrop.localScale = new Vector3(_slideTravel + 2f * halfW, 1f, 2f * (Camera.orthographicSize + 2f));
+            }
         }
 
         /// <summary>Win visuals: slides the whole board off to the left by moving the camera right (0..1). Cubic ease-in, no bounce.</summary>

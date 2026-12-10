@@ -42,7 +42,7 @@ namespace Arrows.Game
             var rt = (RectTransform)_go.transform;
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
             var dim = _go.AddComponent<Image>(); dim.color = new Color(UiKit.ScreenBg.r, UiKit.ScreenBg.g, UiKit.ScreenBg.b, 0.94f); dim.raycastTarget = false;
-            UiKit.Label(_go.transform, "Header", 0, 40, 780, 44, 28, UiKit.Cream, TextAnchor.MiddleCenter, UiKit.Track("MOTION TUNING"));
+            UiKit.Label(_go.transform, "Header", 0, 40, 780, 44, 28, UiKit.Cream, TextAnchor.MiddleCenter, UiKit.Track("MOTION TUNING", 28));
 
             var defaults = new MotionTuning();
             int i = 0;
