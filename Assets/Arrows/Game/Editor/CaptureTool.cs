@@ -106,11 +106,31 @@ namespace Arrows.GameEditor
                 for (int i = 0; i < mixed.Length; i++) p.Record(i, mixed[i]);
                 hud.BindProgress(p); hud.SetLevelPicker(33, 9); hud.OpenLevels();
             });
+            // paged level select (M4): 123 levels, 1-45 cleared, so the panel opens on page 2; then page 1 and page 3 via the arrows
+            Func<PlayerProgress> p45 = () => { var p = new PlayerProgress(123); for (int i = 0; i < 45; i++) p.Record(i, 1 + i % 3); return p; };
+            Scene("levels-page2", (hud, view, s) => { hud.BindProgress(p45()); hud.SetLevelPicker(123, 45); hud.OpenLevels(); });
+            Scene("levels-page1", (hud, view, s) => { hud.BindProgress(p45()); hud.SetLevelPicker(123, 45); hud.OpenLevels(); ClickButton(hud, "_prevPage"); });
+            Scene("levels-page3", (hud, view, s) => { hud.BindProgress(p45()); hud.SetLevelPicker(123, 45); hud.OpenLevels(); ClickButton(hud, "_nextPage"); });
             Scene("menu", (hud, view, s) =>
             {
                 typeof(Hud).GetMethod("OpenMenu", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(hud, null);
             });
             return count;
+        }
+
+        /// <summary>A key as before (showcase, dog, packN ...) or a 1-based play-list position ("117").</summary>
+        static LevelEntry ResolveKey(string key)
+        {
+            if (int.TryParse(key, out int n)) return LevelCatalog.Playlist()[n - 1];
+            return LevelCatalog.Resolve(key);
+        }
+
+        static void ClickButton(Hud hud, string field)
+        {
+            var f = typeof(Hud).GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var b = f.GetValue(hud);
+            var clicked = b.GetType().GetField("Clicked").GetValue(b) as Action;
+            clicked?.Invoke();
         }
 
         static string Env(string k, string d) { var v = Environment.GetEnvironmentVariable(k); return string.IsNullOrEmpty(v) ? d : v; }
@@ -125,7 +145,7 @@ namespace Arrows.GameEditor
                 BoardStage.ConfigureRenderPipeline();
                 var stage = BoardStage.Create(host.transform);
                 var tuning = new MotionTuning();
-                var entry = LevelCatalog.Resolve(key);
+                var entry = ResolveKey(key);
                 var hud = new Hud(host.transform, tuning, "x");
                 hud.Canvas.renderMode = RenderMode.ScreenSpaceCamera; hud.Canvas.worldCamera = stage.Camera; hud.Canvas.planeDistance = 1f;
                 var session = new GameSession(entry.Level, tuning);
