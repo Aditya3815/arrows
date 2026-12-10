@@ -40,7 +40,7 @@ namespace Arrows.Core.Tests
         }
 
         [TestCaseSource(nameof(Shapes))]
-        public void The_real_engine_agrees_the_level_is_solvable_in_reverse_placement_order(string[] rows)
+        public void The_real_engine_agrees_the_level_is_solvable_in_placement_order(string[] rows)
         {
             var mask = Mask(rows); int w = rows[0].Length, h = rows.Length;
             var lvl = ShapeGenerator.Best(mask, w, h, 11, 12);

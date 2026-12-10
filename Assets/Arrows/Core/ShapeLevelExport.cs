@@ -6,8 +6,8 @@ namespace Arrows.Core.Shapes
     public static class ShapeLevelExport
     {
         /// <summary>
-        /// Arrow id = index in <c>level.Cables</c>. NOTE: the generator lists cables in PLACEMENT order. A cable placed later can only have earlier
-        /// cables in its way, so a valid solve order is the REVERSE of that list (see <see cref="SolveOrder"/>).
+        /// Arrow id = index in <c>level.Cables</c>. NOTE: the generator lists cables in PLACEMENT order, and that already is a valid solve order: a cable
+        /// is only legal if every occupied cell on its ray belongs to an EARLIER cable, so earlier cables are the ones in its way (see <see cref="SolveOrder"/>).
         /// </summary>
         public static Level ToLevel(ShapeLevel s, string name, int hearts = 3)
         {
@@ -22,11 +22,11 @@ namespace Arrows.Core.Shapes
             return new Level(name, s.Width, s.Height, hearts, arrows, new Mirror[0]);
         }
 
-        /// <summary>Arrow ids in an order in which every tap is free (last placed cable first).</summary>
+        /// <summary>Arrow ids in an order in which every tap is free: the placement order 0, 1, 2, ...</summary>
         public static int[] SolveOrder(ShapeLevel s)
         {
             var order = new int[s.Cables.Count];
-            for (int k = 0; k < order.Length; k++) order[k] = order.Length - 1 - k;
+            for (int k = 0; k < order.Length; k++) order[k] = k;
             return order;
         }
 

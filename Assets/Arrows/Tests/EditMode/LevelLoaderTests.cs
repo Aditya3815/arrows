@@ -22,8 +22,29 @@ namespace Arrows.Core.Tests
             Assert.AreEqual(3, level.Hearts);
             var a = level.Arrows[0];
             Assert.AreEqual(0, a.Id);
-            Assert.AreEqual(Dir.U, a.Dir);
-            CollectionAssert.AreEqual(new[] { new Cell(0, 2), new Cell(0, 1) }, a.Cells);
+            Assert.AreEqual(Dir.D, a.Dir);
+            CollectionAssert.AreEqual(new[] { new Cell(2, 4), new Cell(1, 4), new Cell(0, 4), new Cell(0, 5) }, a.Cells);
+        }
+
+        [Test]
+        public void Pack_follows_the_design_targets_long_cables_mirrors_from_level_11_every_level_winnable()
+        {
+            var pack = LevelLoader.LoadPack(TestData.Levels);
+            for (int i = 0; i < pack.Length; i++)
+            {
+                var l = pack[i];
+                var lens = l.Arrows.Select(a => a.Cells.Length).ToArray();
+                Assert.GreaterOrEqual(lens.Min(), 3, l.Name + ": no cable shorter than 3 cells");
+                Assert.LessOrEqual(lens.Max(), 8, l.Name + ": no cable longer than 8 cells");
+                if (i >= 5) Assert.GreaterOrEqual(lens.Average(), 4.0, l.Name + ": mean cable length");
+                if (i >= 20) Assert.GreaterOrEqual(lens.Average(), 5.0, l.Name + ": mean cable length on the big boards");
+                if (i < 10) Assert.AreEqual(0, l.Mirrors.Length, l.Name + ": mirrors start at level 11");
+                else Assert.That(l.Mirrors.Length, Is.InRange(1, 4), l.Name);
+                var s = Engine.CreateState(l);
+                while (s.Status == GameStatus.Playing) s = Engine.Tap(s, AutoplayPlanner.Next(s, false)).State;
+                Assert.AreEqual(GameStatus.Won, s.Status, l.Name + ": solvable");
+                Assert.AreEqual(0, s.Mistakes, l.Name + ": the planner never taps a blocked cable");
+            }
         }
 
         [Test]
