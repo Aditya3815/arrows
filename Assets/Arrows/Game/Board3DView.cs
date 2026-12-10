@@ -1,0 +1,423 @@
+using System;
+using System.Collections.Generic;
+using Arrows.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Arrows.Game
+{
+    /// <summary>
+    /// The matte-cable 3D view (provisional until the phone perf gate is measured). Cables are procedural tubes with a rounded tail and a
+    /// chamfered metal tip (collar + cone), shaded by hand-written URP shaders; shadows are hand-drawn hard ribbons offset ~0.1 cell to the lower
+    /// right (no shadow maps). Only cables that move have their mesh rebuilt each frame, into arrays that are reused: steady state allocates nothing.
+    /// </summary>
+    public sealed class Board3DView : IBoardView
+    {
+        public string Name => "3D";
+
+        // ---- cable geometry (cells) ----
+        const float Radius = 0.17f;
+        const float RingStep = 0.125f;
+        const int Radial = 8;
+        const int DomeRings = 3;
+        const float CollarR = 1.2f, CollarLen = 0.12f, ConeLen = 0.34f, TipR = 0.28f;
+        const int TipVerts = 7 * Radial + 1;
+        const float ShadowBase = 0.075f;                         // hard shadow offset toward the lower right
+        static readonly float[] DomePsi = { 90f * Mathf.Deg2Rad, 62f * Mathf.Deg2Rad, 32f * Mathf.Deg2Rad };
+        const MeshUpdateFlags NoChecks = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers;
+
+        static readonly float[] Cos = new float[Radial], Sin = new float[Radial];
+        static Board3DView() { for (int j = 0; j < Radial; j++) { float a = j * Mathf.PI * 2f / Radial; Cos[j] = Mathf.Cos(a); Sin[j] = Mathf.Sin(a); } }
+
+        enum St { Idle, Sliding, Bumping, Gone }
+
+        sealed class Cable
+        {
+            public Arrow Arrow; public Cell[] Trace; public int Len;
+            public Centerline Path;
+            public int RBody, NRings;
+            public Mesh Mesh, ShadowMesh;
+            public GameObject Go, ShadowGo;
+            public Material Body, Tip, Shadow;
+            public Vector3[] V, N, SV;
+            public int[] BodyIdx, TipIdx, ShadowIdx;
+            public float[] Cx, Cz, Tx, Tz, Off;
+            public St State;
+            public SlidePlan Plan;
+            public int Gap; public double TapMs; public float ContactMs, TotalMs;
+            public double ShudderStart = -1; public Vector3 ShudderDir;
+            public bool Hint, Alive;
+        }
+
+        readonly BoardStage _stage;
+        readonly Shader _cableShader, _matteShader, _shadowShader;
+        Level _level;
+        MotionTuning _tuning = new MotionTuning();
+        bool _reduced, _failed;
+        Cable[] _cables = new Cable[0];
+        GameObject _root;
+        Material _boardMat, _decorMat;
+        BoardDecor _decor;
+        readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
+        int _hintId = -1;
+        public int MovingCount { get; private set; }
+
+        public Board3DView(BoardStage stage)
+        {
+            _stage = stage;
+            _cableShader = Load("Shaders/ArrowsCable", "Arrows/Cable");
+            _matteShader = Load("Shaders/ArrowsMatte", "Arrows/Matte");
+            _shadowShader = Load("Shaders/ArrowsShadow", "Arrows/CableShadow");
+        }
+
+        static Shader Load(string resource, string name)
+        {
+            var s = Resources.Load<Shader>(resource);
+            if (s == null) s = Shader.Find(name);
+            if (s == null) { Debug.LogError("Arrows: shader missing: " + name); s = Shader.Find("Universal Render Pipeline/Unlit"); }
+            return s;
+        }
+
+        // ------------------------------------------------------------------ level setup
+
+        public void SetLevel(Level level, bool[] alive, int[] colorIndex, MotionTuning tuning)
+        {
+            Clear();
+            _level = level; _tuning = tuning; _hintId = -1; _failed = false;
+            _stage.Fit(level.W, level.H);
+            _root = new GameObject("Board3D");
+            _root.transform.SetParent(_stage.Root, false);
+
+            _decor = BoardDecor.Build(level);
+            _owned.Add(_decor.BoardMesh); _owned.Add(_decor.DecorMesh);
+            _boardMat = new Material(_matteShader); _boardMat.SetFloat("_NoiseAmount", 0.015f); _boardMat.SetFloat("_Ambient", 0.55f);
+            _decorMat = new Material(_matteShader); _decorMat.SetFloat("_NoiseAmount", 0f); _decorMat.SetFloat("_Ambient", 0.5f);
+            _owned.Add(_boardMat); _owned.Add(_decorMat);
+            MakeObject("Plate", _decor.BoardMesh, _boardMat, false);
+            MakeObject("Decor", _decor.DecorMesh, _decorMat, false);
+
+            var cables = new Cable[level.Arrows.Length];
+            for (int i = 0; i < cables.Length; i++)
+            {
+                var c = NewCable(level.Arrows[i], Palette.Cables[colorIndex[i] % Palette.Cables.Length].Hex, _decor.SlotRects[i]);
+                c.Alive = alive[i];
+                cables[i] = c;
+                Build(c, 0f, 0f);
+                Upload(c, true);
+                c.Go.SetActive(c.Alive); c.ShadowGo.SetActive(c.Alive);
+                c.State = c.Alive ? St.Idle : St.Gone;
+            }
+            _cables = cables;
+            ApplyBrightness();
+        }
+
+        void MakeObject(string name, Mesh mesh, Material mat, bool shadowOff)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(_root.transform, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+        }
+
+        Material CableMaterial(Color colour, float spec, float power, float ambient, Vector4 slot)
+        {
+            var m = new Material(_cableShader);
+            m.SetColor("_BaseColor", colour);
+            m.SetFloat("_SpecStrength", spec); m.SetFloat("_SpecPower", power); m.SetFloat("_Ambient", ambient);
+            m.SetVector("_ClipRect", _decor.PlayRect); m.SetVector("_SlotRect", slot);
+            _owned.Add(m);
+            return m;
+        }
+
+        Cable NewCable(Arrow arrow, string hex, Vector4 slot)
+        {
+            var c = new Cable { Arrow = arrow, Len = arrow.Cells.Length, Trace = Arrows.Core.Motion.TraceFor(_level, arrow) };
+            c.Path = Centerline.Build(c.Trace);
+            c.RBody = Mathf.Max(2, Mathf.CeilToInt((c.Len - 1) / RingStep) + 1);
+            c.NRings = DomeRings + c.RBody;
+            int vt = c.NRings * Radial + TipVerts;
+            c.V = new Vector3[vt]; c.N = new Vector3[vt];
+            c.Cx = new float[c.RBody]; c.Cz = new float[c.RBody]; c.Tx = new float[c.RBody]; c.Tz = new float[c.RBody];
+            c.Off = new float[c.Len + 1];
+
+            ColorUtility.TryParseHtmlString(hex, out var colour);
+            ColorUtility.TryParseHtmlString(Palette.Metal, out var metal);
+            c.Body = CableMaterial(colour, 0.14f, 40f, 0.40f, slot);
+            c.Tip = CableMaterial(metal, 0.55f, 16f, 0.46f, slot);
+            c.Shadow = new Material(_shadowShader);
+            c.Shadow.SetVector("_ClipRect", _decor.PlayRect); c.Shadow.SetVector("_SlotRect", slot);
+            _owned.Add(c.Shadow);
+
+            // body: strips between consecutive rings (dome rings first); tip: annulus, collar, cone, flat front
+            var body = new List<int>(); 
+            for (int i = 0; i < c.NRings - 1; i++) Strip(body, i * Radial, (i + 1) * Radial);
+            int t0 = c.NRings * Radial;
+            var tip = new List<int>();
+            Strip(tip, t0 + 0 * Radial, t0 + 1 * Radial);        // annulus facing back
+            Strip(tip, t0 + 2 * Radial, t0 + 3 * Radial);        // collar wall
+            Strip(tip, t0 + 4 * Radial, t0 + 5 * Radial);        // cone
+            for (int j = 0; j < Radial; j++) { tip.Add(t0 + 6 * Radial + j); tip.Add(t0 + 6 * Radial + (j + 1) % Radial); tip.Add(t0 + 7 * Radial); }
+            c.BodyIdx = body.ToArray(); c.TipIdx = tip.ToArray();
+
+            int stations = 1 + c.RBody + 3;
+            c.SV = new Vector3[stations * 2];
+            var sh = new List<int>();
+            for (int i = 0; i < stations - 1; i++) { int a = 2 * i, b = a + 1, cc = a + 3, d = a + 2; sh.Add(a); sh.Add(b); sh.Add(cc); sh.Add(a); sh.Add(cc); sh.Add(d); }
+            c.ShadowIdx = sh.ToArray();
+
+            c.Mesh = new Mesh { name = "Cable" + arrow.Id }; c.Mesh.MarkDynamic();
+            c.ShadowMesh = new Mesh { name = "CableShadow" + arrow.Id }; c.ShadowMesh.MarkDynamic();
+            _owned.Add(c.Mesh); _owned.Add(c.ShadowMesh);
+
+            c.Go = new GameObject("Cable" + arrow.Id, typeof(MeshFilter), typeof(MeshRenderer));
+            c.Go.transform.SetParent(_root.transform, false);
+            c.Go.GetComponent<MeshFilter>().sharedMesh = c.Mesh;
+            var mr = c.Go.GetComponent<MeshRenderer>();
+            mr.sharedMaterials = new[] { c.Body, c.Tip }; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            c.ShadowGo = new GameObject("Shadow" + arrow.Id, typeof(MeshFilter), typeof(MeshRenderer));
+            c.ShadowGo.transform.SetParent(_root.transform, false);
+            c.ShadowGo.GetComponent<MeshFilter>().sharedMesh = c.ShadowMesh;
+            var sr = c.ShadowGo.GetComponent<MeshRenderer>();
+            sr.sharedMaterial = c.Shadow; sr.shadowCastingMode = ShadowCastingMode.Off; sr.receiveShadows = false;
+            return c;
+        }
+
+        static void Strip(List<int> idx, int ringA, int ringB)
+        {
+            // Triangle winding checked against Unity's convention (perf spike): outward normal = Cross(b - a, c - a) for (a, b, c), (b, d, c).
+            for (int j = 0; j < Radial; j++)
+            {
+                int a = ringA + j, b = ringA + (j + 1) % Radial, c = ringB + j, d = ringB + (j + 1) % Radial;
+                idx.Add(a); idx.Add(b); idx.Add(c); idx.Add(b); idx.Add(d); idx.Add(c);
+            }
+        }
+
+        // ------------------------------------------------------------------ mesh building (no allocation)
+
+        void Build(Cable c, float adv, float lift)
+        {
+            int len = c.Len, rb = c.RBody;
+            float step = len > 1 ? (len - 1) / (float)(rb - 1) : 0f;
+            float headU = adv + len - 1;
+            for (int k = 0; k < rb; k++)
+            {
+                float u = adv + k * step;
+                float jf = Mathf.Clamp(headU - u, 0f, len);
+                int j0 = (int)jf; int j1 = Mathf.Min(j0 + 1, len);
+                float off = Mathf.Lerp(c.Off[j0], c.Off[j1], jf - j0);
+                float s = c.Path.SOfIndex(u + off);
+                c.Path.Sample(s, out c.Cx[k], out c.Cz[k]);
+                c.Path.Tangent(s, out c.Tx[k], out c.Tz[k]);
+            }
+
+            float y = Radius + lift;
+            for (int d = 0; d < DomeRings; d++)
+            {
+                float psi = DomePsi[d], cp = Mathf.Cos(psi), sp = Mathf.Sin(psi);
+                float tx = c.Tx[0], tz = c.Tz[0];
+                Ring(c, d * Radial, c.Cx[0] - tx * Radius * sp, y, c.Cz[0] - tz * Radius * sp, tx, tz, Radius * cp, cp, -sp);
+            }
+            for (int k = 0; k < rb; k++) Ring(c, (DomeRings + k) * Radial, c.Cx[k], y, c.Cz[k], c.Tx[k], c.Tz[k], Radius, 1f, 0f);
+
+            // tip at the head
+            int h = rb - 1;
+            float hx = c.Cx[h], hz = c.Cz[h], htx = c.Tx[h], htz = c.Tz[h];
+            int t0 = c.NRings * Radial;
+            float coneSlopeR = (CollarR - TipR) * Radius;                          // radius lost along the cone
+            float nrC = ConeLen, naC = coneSlopeR; float nl = Mathf.Sqrt(nrC * nrC + naC * naC); nrC /= nl; naC /= nl;
+            Ring(c, t0 + 0 * Radial, hx, y, hz, htx, htz, Radius, 0f, -1f);
+            Ring(c, t0 + 1 * Radial, hx, y, hz, htx, htz, Radius * CollarR, 0f, -1f);
+            Ring(c, t0 + 2 * Radial, hx, y, hz, htx, htz, Radius * CollarR, 1f, 0f);
+            Ring(c, t0 + 3 * Radial, hx + htx * CollarLen, y, hz + htz * CollarLen, htx, htz, Radius * CollarR, 1f, 0f);
+            Ring(c, t0 + 4 * Radial, hx + htx * CollarLen, y, hz + htz * CollarLen, htx, htz, Radius * CollarR, nrC, naC);
+            float fx = hx + htx * (CollarLen + ConeLen), fz = hz + htz * (CollarLen + ConeLen);
+            Ring(c, t0 + 5 * Radial, fx, y, fz, htx, htz, Radius * TipR, nrC, naC);
+            Ring(c, t0 + 6 * Radial, fx, y, fz, htx, htz, Radius * TipR, 0f, 1f);
+            c.V[t0 + 7 * Radial] = new Vector3(fx, y, fz); c.N[t0 + 7 * Radial] = new Vector3(htx, 0f, htz);
+
+            // hard shadow ribbon on the board, pushed to the lower right (+x, world -z); grows a little while the cable is lifted
+            float so = ShadowBase + lift * 0.6f;
+            int st = 0;
+            Station(c, st++, c.Cx[0] - c.Tx[0] * Radius * 0.85f, c.Cz[0] - c.Tz[0] * Radius * 0.85f, c.Tx[0], c.Tz[0], Radius * 0.45f, so);
+            for (int k = 0; k < rb; k++) Station(c, st++, c.Cx[k], c.Cz[k], c.Tx[k], c.Tz[k], Radius * 0.98f, so);
+            Station(c, st++, hx, hz, htx, htz, Radius * CollarR, so);
+            Station(c, st++, hx + htx * CollarLen, hz + htz * CollarLen, htx, htz, Radius * CollarR, so);
+            Station(c, st, fx, fz, htx, htz, Radius * 0.30f, so);
+        }
+
+        // One ring of Radial vertices around centre (x, y, z), tangent (tx, tz): normal = radial * nr + tangent * na.
+        static void Ring(Cable c, int baseIdx, float x, float y, float z, float tx, float tz, float radius, float nr, float na)
+        {
+            for (int j = 0; j < Radial; j++)
+            {
+                float cs = Cos[j], sn = Sin[j];
+                float dx = cs * tz, dy = sn, dz = -cs * tx;              // side = up x t = (tz, 0, -tx)
+                c.V[baseIdx + j] = new Vector3(x + radius * dx, y + radius * dy, z + radius * dz);
+                float nx = dx * nr + tx * na, ny = dy * nr, nz = dz * nr + tz * na;
+                float inv = 1f / Mathf.Max(1e-6f, Mathf.Sqrt(nx * nx + ny * ny + nz * nz));
+                c.N[baseIdx + j] = new Vector3(nx * inv, ny * inv, nz * inv);
+            }
+        }
+
+        static void Station(Cable c, int i, float x, float z, float tx, float tz, float half, float so)
+        {
+            float sx = tz * half, sz = -tx * half;                     // side vector scaled
+            c.SV[2 * i] = new Vector3(x + sx + so, 0.003f, z + sz - so);
+            c.SV[2 * i + 1] = new Vector3(x - sx + so, 0.003f, z - sz - so);
+        }
+
+        void Upload(Cable c, bool first)
+        {
+            if (first)
+            {
+                c.Mesh.SetVertices(c.V); c.Mesh.SetNormals(c.N);
+                c.Mesh.subMeshCount = 2;
+                c.Mesh.SetIndices(c.BodyIdx, MeshTopology.Triangles, 0, false);
+                c.Mesh.SetIndices(c.TipIdx, MeshTopology.Triangles, 1, false);
+                c.Mesh.bounds = new Bounds(new Vector3(_level.W * 0.5f, 0.5f, -_level.H * 0.5f), new Vector3(_level.W + 24f, 4f, _level.H + 24f));
+                c.ShadowMesh.SetVertices(c.SV);
+                c.ShadowMesh.SetIndices(c.ShadowIdx, MeshTopology.Triangles, 0, false);
+                c.ShadowMesh.bounds = c.Mesh.bounds;
+            }
+            else
+            {
+                c.Mesh.SetVertices(c.V, 0, c.V.Length, NoChecks);
+                c.Mesh.SetNormals(c.N, 0, c.N.Length, NoChecks);
+                c.ShadowMesh.SetVertices(c.SV, 0, c.SV.Length, NoChecks);
+            }
+        }
+
+        void Rebuild(Cable c, float adv, float lift) { Build(c, adv, lift); Upload(c, false); }
+
+        void ClearOffsets(Cable c) { Array.Clear(c.Off, 0, c.Off.Length); }
+
+        void Rest(Cable c)
+        {
+            ClearOffsets(c);
+            Rebuild(c, 0f, c.Hint ? _tuning.LiftCells : 0f);
+        }
+
+        // ------------------------------------------------------------------ IBoardView
+
+        public void SetReducedMotion(bool on) { _reduced = on; }
+
+        public void StartSlide(int arrowId, SlidePlan plan)
+        {
+            var c = _cables[arrowId];
+            c.Plan = plan; c.State = St.Sliding; c.Alive = false; c.Hint = false;
+            ClearOffsets(c);
+            c.Body.SetFloat("_Brightness", _failed ? 0.55f : 1f);
+        }
+
+        public void StartBump(int arrowId, int gap, int[] blockers, double tapMs)
+        {
+            var c = _cables[arrowId];
+            c.State = St.Bumping; c.Gap = gap; c.TapMs = tapMs; c.Hint = false;
+            c.ContactMs = BumpMotion.ContactMs(_tuning, gap); c.TotalMs = BumpMotion.TotalMs(_tuning, gap);
+            var dir = DirVector(c.Arrow.Dir);
+            double contact = tapMs + c.ContactMs;
+            if (blockers != null)
+                foreach (int id in blockers)
+                    if (id >= 0 && id < _cables.Length && _cables[id].State == St.Idle) { _cables[id].ShudderStart = contact; _cables[id].ShudderDir = dir; }
+        }
+
+        static Vector3 DirVector(Dir d)
+        {
+            switch (d) { case Dir.R: return new Vector3(1, 0, 0); case Dir.L: return new Vector3(-1, 0, 0); case Dir.U: return new Vector3(0, 0, 1); default: return new Vector3(0, 0, -1); }
+        }
+
+        public void SetHint(int arrowId)
+        {
+            if (_hintId >= 0 && _hintId < _cables.Length)
+            {
+                var old = _cables[_hintId];
+                old.Hint = false; old.Body.SetFloat("_Brightness", _failed ? 0.55f : 1f);
+                if (old.State == St.Idle) Rest(old);
+            }
+            _hintId = arrowId;
+            if (arrowId >= 0 && arrowId < _cables.Length)
+            {
+                var c = _cables[arrowId];
+                if (c.State == St.Idle) { c.Hint = true; c.Body.SetFloat("_Brightness", 1.28f); Rest(c); }
+            }
+        }
+
+        public void SetSlideOut(float progress) { _stage.SetSlideOut(progress); }
+
+        public void SetFailed(bool failed)
+        {
+            _failed = failed;
+            ApplyBrightness();
+        }
+
+        void ApplyBrightness()
+        {
+            foreach (var c in _cables)
+            {
+                float b = _failed ? 0.55f : 1f;
+                c.Body.SetFloat("_Brightness", c.Hint ? 1.28f * b : b);
+                c.Tip.SetFloat("_Brightness", b);
+            }
+        }
+
+        public bool TryScreenToBoard(Vector2 screen, out Vector2 board) => _stage.ScreenToBoard(screen, out board);
+
+        static float Smooth(float x) => x <= 0f ? 0f : x >= 1f ? 1f : x * x * (3f - 2f * x);
+
+        public void Tick(double nowMs)
+        {
+            _stage.Refit();
+            int moving = 0;
+            var tun = _tuning;
+            for (int i = 0; i < _cables.Length; i++)
+            {
+                var c = _cables[i];
+                switch (c.State)
+                {
+                    case St.Sliding:
+                    {
+                        moving++;
+                        if (nowMs >= c.Plan.FinishMs) { c.State = St.Gone; c.Go.SetActive(false); c.ShadowGo.SetActive(false); break; }
+                        float lift = tun.LiftCells * Smooth((float)((nowMs - c.Plan.TapMs) / tun.LiftMs));
+                        Rebuild(c, (float)c.Plan.AdvanceAt(nowMs), lift);
+                        break;
+                    }
+                    case St.Bumping:
+                    {
+                        moving++;
+                        float t = (float)(nowMs - c.TapMs);
+                        if (t >= c.TotalMs + tun.LiftMs) { c.State = St.Idle; Rest(c); break; }
+                        float since = t - c.ContactMs;
+                        for (int j = 0; j <= c.Len; j++) c.Off[j] = since > 0f ? BumpMotion.SegmentOffset(tun, j, since, _reduced) : 0f;
+                        float lift = tun.LiftCells * Smooth(t / tun.LiftMs) * (1f - Smooth((t - c.TotalMs) / tun.LiftMs));
+                        Rebuild(c, BumpMotion.Advance(tun, c.Gap, t), lift);
+                        break;
+                    }
+                }
+                if (c.ShudderStart >= 0)
+                {
+                    float since = (float)(nowMs - c.ShudderStart);
+                    float sh = BumpMotion.ShudderFor(tun, since, _reduced);
+                    var offset = c.ShudderDir * sh;
+                    c.Go.transform.localPosition = offset; c.ShadowGo.transform.localPosition = offset;
+                    if (since >= tun.BlockerShudderMs) { c.ShudderStart = -1; c.Go.transform.localPosition = Vector3.zero; c.ShadowGo.transform.localPosition = Vector3.zero; }
+                }
+            }
+            MovingCount = moving;
+        }
+
+        // ------------------------------------------------------------------ teardown
+
+        void Clear()
+        {
+            if (_root != null) UnityEngine.Object.Destroy(_root);
+            foreach (var o in _owned) if (o != null) UnityEngine.Object.Destroy(o);
+            _owned.Clear();
+            _cables = new Cable[0];
+            _stage.SetSlideOut(0f);
+        }
+
+        public void Dispose() { Clear(); }
+    }
+}
