@@ -28,7 +28,7 @@ namespace Arrows.Game
         const int TipVerts = MainTipVerts + OutlineRings * Radial + 1;
         const bool GrooveTrack = false;                          // the old dark track under a cable's start path; the mockups have none
         const float ShadowOfR = 1.0f;                            // hard shadow offset toward the lower right, in cable radii (mockups: ~1.0 radius = 11 px on a 22 px cable)
-        const float CornerSlack = 0.05f;                         // centre-line corner radius = tube radius + this, so the inner edge of a bend is almost sharp like the mockups
+        const float CornerSlack = Centerline.CornerSlack;         // centre-line corner radius = tube radius + this, so the inner edge of a bend is almost sharp like the mockups
         const float HeadFlatten = 0.42f;                         // collar and arrowhead are squashed vertically so, seen from above, they read as flat metal plates
         static readonly float[] DomePsi = { 90f * Mathf.Deg2Rad, 62f * Mathf.Deg2Rad, 32f * Mathf.Deg2Rad };
         const MeshUpdateFlags NoChecks = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers;

@@ -13,6 +13,8 @@ namespace Arrows.Game
     {
         /// <summary>Default corner radius (cells) when the caller gives none; the board view passes tube radius + a little, so corners are tight like the mockups.</summary>
         public const float CornerRadius = 0.2f;
+        /// <summary>The board view builds every cable's centre-line with corner radius = tube radius + this (the inner edge of a bend stays almost sharp, like the mockups); tests use the same value.</summary>
+        public const float CornerSlack = 0.05f;
         const int ArcSegments = 6;
 
         float[] _x, _z, _s;

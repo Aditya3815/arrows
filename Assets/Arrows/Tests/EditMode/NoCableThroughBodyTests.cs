@@ -61,8 +61,13 @@ namespace Arrows.Core.Tests
                 now += 20 + rng.Next(0, 140);
             }
 
+            // The geometry is what Board3DView draws: the rounded Centerline of each cable's trace, body sampled by trace index (u = advance + k),
+            // head tip = head centre + smooth tangent * head length. (An earlier chord-and-straight-extension model overstated how far a head
+            // pokes past a mirror corner and failed levels 83, 86, 106 and 110 although nothing drawn overlaps.)
+            var paths = new Arrows.Game.Centerline[level.Arrows.Length];
+            for (int i = 0; i < paths.Length; i++) paths[i] = Arrows.Game.Centerline.Build(Motion.TraceFor(level, level.Arrows[i]), CableGeometry.Radius(level) + Arrows.Game.Centerline.CornerSlack);
             var statics = new PointF[level.Arrows.Length][];
-            for (int i = 0; i < statics.Length; i++) statics[i] = Polyline(level.Arrows[i], headLen, Motion.PosesAt(Array.ConvertAll(level.Arrows[i].Cells, c => c), level.Arrows[i].Cells.Length, 0f));
+            for (int i = 0; i < statics.Length; i++) statics[i] = Drawn(paths[i], level.Arrows[i].Cells.Length, 0f, headLen);
 
             var drawn = new PointF[level.Arrows.Length][];
             for (double t = 0; t <= last + 1; t += SampleMs)
@@ -76,7 +81,7 @@ namespace Arrows.Core.Tests
                     {
                         if (t < s.Tap) drawn[i] = statics[i];
                         else if (t >= s.Plan.FinishMs) drawn[i] = null;
-                        else { drawn[i] = Polyline(arrow, headLen, Motion.PosesAt(s.Plan.Trace, arrow.Cells.Length, (float)s.Plan.AdvanceAt(t))); moving.Add(i); }
+                        else { drawn[i] = Drawn(paths[i], arrow.Cells.Length, (float)s.Plan.AdvanceAt(t), headLen); moving.Add(i); }
                         continue;
                     }
                     drawn[i] = statics[i];
@@ -84,7 +89,7 @@ namespace Arrows.Core.Tests
                         if (b.Id == i && t >= b.Tap && t < b.Tap + b.TotalMs)
                         {
                             float adv = BumpMotion.Advance(tun, b.Gap, (float)(t - b.Tap));
-                            drawn[i] = Polyline(arrow, headLen, Motion.PosesAt(b.BumpTrace, arrow.Cells.Length, adv)); moving.Add(i);
+                            drawn[i] = Drawn(paths[i], arrow.Cells.Length, adv, headLen); moving.Add(i);
                         }
                 }
                 foreach (int a in moving)
@@ -104,27 +109,27 @@ namespace Arrows.Core.Tests
             }
         }
 
-        static int Dx(Dir d) => d == Dir.L ? -1 : d == Dir.R ? 1 : 0;
-        static int Dy(Dir d) => d == Dir.U ? -1 : d == Dir.D ? 1 : 0;
-
         static string Dump(PointF[] p) { var sb = new System.Text.StringBuilder(); foreach (var q in p) sb.Append(string.Format("({0:F2},{1:F2})", q.X, q.Y)); return sb.ToString(); }
 
         // ---- geometry ----
 
         struct PointF { public float X, Y; public PointF(float x, float y) { X = x; Y = y; } }
 
-        // Body centre-line tail -> head, plus the head tip as a straight extension along the last segment.
-        static PointF[] Polyline(Arrow arrow, float headLen, SegmentPose[] poses)
+        // Body centre-line tail -> head, sampled every 0.25 trace cells along the rounded Centerline, plus the head tip (head centre + smooth tangent * head length) as the last point.
+        static PointF[] Drawn(Arrows.Game.Centerline path, int len, float adv, float headLen)
         {
-            int n = poses.Length;
+            float headU = adv + len - 1;
+            int n = Math.Max(2, (int)Math.Ceiling((len - 1) / 0.25f) + 1);
             var pts = new PointF[n + 1];
-            for (int i = 0; i < n; i++) pts[i] = new PointF(poses[i].X, poses[i].Y);
-            float dx, dy;
-            if (n >= 2) { dx = poses[n - 1].X - poses[n - 2].X; dy = poses[n - 1].Y - poses[n - 2].Y; }
-            else { dx = Dx(arrow.Dir); dy = Dy(arrow.Dir); }
-            float len = (float)Math.Sqrt(dx * dx + dy * dy);
-            if (len < 1e-4f) { dx = Dx(arrow.Dir); dy = Dy(arrow.Dir); len = 1f; }
-            pts[n] = new PointF(poses[n - 1].X + dx / len * headLen, poses[n - 1].Y + dy / len * headLen);
+            for (int k = 0; k < n; k++)
+            {
+                float u = adv + (headU - adv) * k / (n - 1);
+                path.Sample(path.SOfIndex(u), out float x, out float z);
+                pts[k] = new PointF(x, z);
+            }
+            float sh = path.SOfIndex(headU);
+            path.Sample(sh, out float hx, out float hz); path.Tangent(sh, out float tx, out float tz);
+            pts[n] = new PointF(hx + tx * headLen, hz + tz * headLen);
             return pts;
         }
 

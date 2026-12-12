@@ -3,6 +3,7 @@
     "rootNamespace": "Arrows.Core.Tests",
     "references": [
         "Arrows.Core",
+        "Arrows.Game",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
