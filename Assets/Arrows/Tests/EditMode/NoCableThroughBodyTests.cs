@@ -148,7 +148,14 @@ namespace Arrows.Core.Tests
             for (int i = ia0; i + 1 < na; i++)
             {
                 if (nb == 1) { best = Math.Min(best, PointSeg(b[0], a[i], a[i + 1])); continue; }
-                for (int j = 0; j + 1 < nb; j++) best = Math.Min(best, SegSeg(a[i], a[i + 1], b[j], b[j + 1]));
+                float sxl = Math.Min(a[i].X, a[i + 1].X) - pad, sxh = Math.Max(a[i].X, a[i + 1].X) + pad;
+                float syl = Math.Min(a[i].Y, a[i + 1].Y) - pad, syh = Math.Max(a[i].Y, a[i + 1].Y) + pad;
+                for (int j = 0; j + 1 < nb; j++)
+                {
+                    // segments more than `pad` (1 cell) apart can never matter (the limits are about 0.25 and 0.5): skip them, which makes the check near-linear
+                    if (Math.Max(b[j].X, b[j + 1].X) < sxl || Math.Min(b[j].X, b[j + 1].X) > sxh || Math.Max(b[j].Y, b[j + 1].Y) < syl || Math.Min(b[j].Y, b[j + 1].Y) > syh) continue;
+                    best = Math.Min(best, SegSeg(a[i], a[i + 1], b[j], b[j + 1]));
+                }
             }
             return best;
         }
